@@ -8,7 +8,6 @@ on:
   push:
     branches: [master]
 
-# kv-get is an unauthenticated fetch, so no OIDC token is needed.
 permissions:
   contents: read
 
@@ -19,6 +18,9 @@ concurrency:
 jobs:
   # Image tags must be exact, never :latest.
   resolve-runner:
+    permissions:
+      contents: read
+      id-token: write
     runs-on: [team-mobile]
     outputs:
       macos: ${{ steps.kv.outputs.value }}
