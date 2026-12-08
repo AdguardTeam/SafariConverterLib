@@ -11,9 +11,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Updated [@adguard/extended-css] to `2.3.0`.
-- Updated [@adguard/scriptlets] to `2.6.0`.
-
 ### Deprecated
 
 ### Removed
@@ -21,6 +18,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 ### Security
+
+## [4.3.3] - 2026-12-08
+
+### Changed
+
+- Updated [@adguard/extended-css] to `2.3.0`.
+- Updated [@adguard/scriptlets] to `2.6.0`.
 
 ## [4.3.2] - 2026-11-19
 
@@ -423,7 +427,8 @@ Here's how it was achieved:
   Safari 16 is not supporting it yet.
   Corresponding [bug][webkit248868].
 
-[Unreleased]: https://github.com/AdguardTeam/SafariConverterLib/compare/v4.3.2...HEAD
+[Unreleased]: https://github.com/AdguardTeam/SafariConverterLib/compare/v4.3.3...HEAD
+[4.3.3]: https://github.com/AdguardTeam/SafariConverterLib/compare/v4.3.2...v4.3.3
 [4.3.2]: https://github.com/AdguardTeam/SafariConverterLib/compare/v4.3.1...v4.3.2
 [4.3.1]: https://github.com/AdguardTeam/SafariConverterLib/compare/v4.3.0...v4.3.1
 [4.3.0]: https://github.com/AdguardTeam/SafariConverterLib/compare/v4.2.2...v4.3.0
