@@ -24,6 +24,9 @@ jobs:
       contents: write
 
   resolve-runner:
+    permissions:
+      contents: read
+      id-token: write
     needs: tag
     runs-on: [team-mobile]
     outputs:
