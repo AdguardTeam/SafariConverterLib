@@ -492,8 +492,11 @@ extension WebExtension {
             } else if rule.action == .scriptInject {
                 js.append(cosmeticContent)
             } else if rule.action == .scriptlet {
-                if let data = try? ScriptletParser.parse(cosmeticRuleContent: cosmeticContent) {
+                do {
+                    let data = try ScriptletParser.parse(cosmeticRuleContent: cosmeticContent)
                     scriptlets.append(Scriptlet(name: data.name, args: data.args))
+                } catch {
+                    Logger.log("Failed to parse scriptlet rule: \(cosmeticContent), error: \(error)")
                 }
             }
         }

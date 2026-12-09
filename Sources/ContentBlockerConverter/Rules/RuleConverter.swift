@@ -397,6 +397,10 @@ public enum RuleConverter {
                 modified
                 .trimmingCharacters(in: Chars.TRIM_DOUBLE_QUOTE)
                 .replacingOccurrences(of: "'", with: "\'")
+        } else {
+            modified = modified
+                .replacingOccurrences(of: "\\", with: "\\\\")
+                .replacingOccurrences(of: "\"", with: "\\\"")
         }
 
         return "\"\(modified)\""

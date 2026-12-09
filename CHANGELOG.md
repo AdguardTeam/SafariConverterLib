@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Fixed conversion of uBO scriptlet rules with raw arguments containing quotes or backslashes: such rules were emitted with broken quoting and silently dropped by the filter engine.
+
 ### Security
 
 ## [4.3.3] - 2026-12-08
