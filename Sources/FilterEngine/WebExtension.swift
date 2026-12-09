@@ -496,7 +496,9 @@ extension WebExtension {
                     let data = try ScriptletParser.parse(cosmeticRuleContent: cosmeticContent)
                     scriptlets.append(Scriptlet(name: data.name, args: data.args))
                 } catch {
-                    Logger.log("Failed to parse scriptlet rule: \(cosmeticContent), error: \(error)")
+                    Logger.log(
+                        "Failed to parse scriptlet rule: \(cosmeticContent), error: \(error)"
+                    )
                 }
             }
         }

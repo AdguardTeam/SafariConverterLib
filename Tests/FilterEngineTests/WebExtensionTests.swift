@@ -139,6 +139,45 @@ final class WebExtensionTests: XCTestCase {
         XCTAssertGreaterThan(conf.engineTimestamp, 0, "Engine timestamp should be set")
     }
 
+    /// Test that uBO scriptlet rules with raw arguments containing quotes
+    /// survive the engine build and the lookup.
+    func testLookupUboScriptletRule() throws {
+        let builder = try WebExtension(
+            containerURL: tempDirectory,
+            version: SafariVersion.safari16_4
+        )
+
+        // Make sure the filter engine was built and serialized.
+        let filterList = [
+            #"example.org##+js(json-edit, $..[?@.test-key=="test-value"])"#
+        ].joined(separator: "\n")
+        _ = try builder.buildFilterEngine(rules: filterList)
+
+        // Now create a new WebExtension instance that will be used
+        // to deserialize engine.
+        let webExtension = try WebExtension(
+            containerURL: tempDirectory,
+            version: SafariVersion.safari16_4
+        )
+
+        let pageUrl = URL(string: "https://example.org/")!
+        let conf = webExtension.lookup(pageUrl: pageUrl, topUrl: nil)
+
+        XCTAssertNotNil(conf, "Expected configuration to be selected")
+
+        guard let conf = conf else { return }
+
+        XCTAssertEqual(
+            conf.scriptlets,
+            [
+                WebExtension.Scriptlet(
+                    name: "ubo-json-edit",
+                    args: [#"$..[?@.test-key=="test-value"]"#]
+                )
+            ]
+        )
+    }
+
     func testLookupWithRebuild() throws {
         let builder = try WebExtension(
             containerURL: tempDirectory,
