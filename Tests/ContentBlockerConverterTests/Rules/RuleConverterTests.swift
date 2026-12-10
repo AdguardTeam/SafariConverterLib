@@ -58,6 +58,86 @@ final class RuleConverterTests: XCTestCase {
         XCTAssertEqual(res[0], exp)
     }
 
+    func testScriptletUboRuleRawArgsWithQuotes() {
+        var rule = #"example.org##+js(json-edit, $..[?@.test-key=="test-value"])"#
+        var exp = #"example.org#%#//scriptlet("ubo-json-edit", "$..[?@.test-key==\"test-value\"]")"#
+
+        var res = RuleConverter.convertRule(ruleText: rule)
+        XCTAssertEqual(res[0], exp)
+
+        var data = try? ScriptletParser.parse(
+            cosmeticRuleContent: res[0]?.components(separatedBy: "#%#").last ?? ""
+        )
+        XCTAssertEqual(data?.name, "ubo-json-edit")
+        XCTAssertEqual(data?.args, [#"$..[?@.test-key=="test-value"]"#])
+
+        rule = #"example.org##+js(set-constant, test\value, 1)"#
+        exp = #"example.org#%#//scriptlet("ubo-set-constant", "test\\value", "1")"#
+
+        res = RuleConverter.convertRule(ruleText: rule)
+        XCTAssertEqual(res[0], exp)
+
+        data = try? ScriptletParser.parse(
+            cosmeticRuleContent: res[0]?.components(separatedBy: "#%#").last ?? ""
+        )
+        XCTAssertEqual(data?.args, ["test\\value", "1"])
+
+        rule = #"example.org##+js(set-constant, test\, 1)"#
+        exp = #"example.org#%#//scriptlet("ubo-set-constant", "test\\", "1")"#
+
+        res = RuleConverter.convertRule(ruleText: rule)
+        XCTAssertEqual(res[0], exp)
+
+        data = try? ScriptletParser.parse(
+            cosmeticRuleContent: res[0]?.components(separatedBy: "#%#").last ?? ""
+        )
+        XCTAssertEqual(data?.args, ["test\\", "1"])
+
+        rule = #"example.org##+js(set-constant, test\"value, 1)"#
+        exp = #"example.org#%#//scriptlet("ubo-set-constant", "test\\\"value", "1")"#
+
+        res = RuleConverter.convertRule(ruleText: rule)
+        XCTAssertEqual(res[0], exp)
+
+        data = try? ScriptletParser.parse(
+            cosmeticRuleContent: res[0]?.components(separatedBy: "#%#").last ?? ""
+        )
+        XCTAssertEqual(data?.args, ["test\\\"value", "1"])
+
+        rule = #"example.org##+js(set-constant, \, 1)"#
+        exp = #"example.org#%#//scriptlet("ubo-set-constant", "\\", "1")"#
+
+        res = RuleConverter.convertRule(ruleText: rule)
+        XCTAssertEqual(res[0], exp)
+
+        data = try? ScriptletParser.parse(
+            cosmeticRuleContent: res[0]?.components(separatedBy: "#%#").last ?? ""
+        )
+        XCTAssertEqual(data?.args, ["\\", "1"])
+
+        rule = #"example.org##+js(set-constant, "test\", 1)"#
+        exp = #"example.org#%#//scriptlet("ubo-set-constant", "test\\", "1")"#
+
+        res = RuleConverter.convertRule(ruleText: rule)
+        XCTAssertEqual(res[0], exp)
+
+        data = try? ScriptletParser.parse(
+            cosmeticRuleContent: res[0]?.components(separatedBy: "#%#").last ?? ""
+        )
+        XCTAssertEqual(data?.args, ["test\\", "1"])
+
+        rule = #"example.org##+js(set-constant, 'test\"value', 1)"#
+        exp = #"example.org#%#//scriptlet("ubo-set-constant", "test\\\"value", "1")"#
+
+        res = RuleConverter.convertRule(ruleText: rule)
+        XCTAssertEqual(res[0], exp)
+
+        data = try? ScriptletParser.parse(
+            cosmeticRuleContent: res[0]?.components(separatedBy: "#%#").last ?? ""
+        )
+        XCTAssertEqual(data?.args, ["test\\\"value", "1"])
+    }
+
     func testScriptletUboRuleException() {
         let rule = "example.org#@#+js(setTimeout-defuser.js, [native code], 8000)"
         let exp =
