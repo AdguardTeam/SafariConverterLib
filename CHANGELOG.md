@@ -17,9 +17,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Fixed conversion of scriptlet and snippet rules whose raw arguments contain quotes or backslashes: such rules were emitted with broken quoting and silently dropped by the filter engine.
-
 ### Security
+
+## [4.3.4] - 2026-12-10
+
+### Fixed
+
+- Fixed conversion of scriptlet and snippet rules whose raw arguments contain quotes or backslashes: such rules were emitted with broken quoting and silently dropped by the filter engine.
 
 ## [4.3.3] - 2026-12-08
 
@@ -429,7 +433,8 @@ Here's how it was achieved:
   Safari 16 is not supporting it yet.
   Corresponding [bug][webkit248868].
 
-[Unreleased]: https://github.com/AdguardTeam/SafariConverterLib/compare/v4.3.3...HEAD
+[Unreleased]: https://github.com/AdguardTeam/SafariConverterLib/compare/v4.3.4...HEAD
+[4.3.4]: https://github.com/AdguardTeam/SafariConverterLib/compare/v4.3.3...v4.3.4
 [4.3.3]: https://github.com/AdguardTeam/SafariConverterLib/compare/v4.3.2...v4.3.3
 [4.3.2]: https://github.com/AdguardTeam/SafariConverterLib/compare/v4.3.1...v4.3.2
 [4.3.1]: https://github.com/AdguardTeam/SafariConverterLib/compare/v4.3.0...v4.3.1
