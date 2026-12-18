@@ -384,6 +384,12 @@ final class ByteArrayTrieTests: XCTestCase {
     /// - Swift: 6.2
     /// - Average execution time: ~0.015 seconds
     ///
+    /// Baseline results (Dec 18, 2026):
+    /// - Machine: MacBook Pro M1 Pro, 16GB RAM
+    /// - OS: macOS 27.2.1
+    /// - Swift: 6.4.4
+    /// - Average execution time: ~0.017 seconds
+    ///
     /// To get your machine info: `system_profiler SPHardwareDataType`
     /// To get your macOS version: `sw_vers`
     /// To get your Swift version: `swift --version`
@@ -433,6 +439,12 @@ final class ByteArrayTrieTests: XCTestCase {
     /// - OS: macOS 15.7
     /// - Swift: 6.2
     /// - Average execution time: ~0.053 seconds
+    ///
+    /// Baseline results (Dec 17, 2026):
+    /// - Machine: MacBook Pro M1 Pro, 16GB RAM
+    /// - OS: macOS 27.2.1
+    /// - Swift: 6.4.4
+    /// - Average execution time: ~0.059 seconds
     ///
     /// To get your machine info: `system_profiler SPHardwareDataType`
     /// To get your macOS version: `sw_vers`

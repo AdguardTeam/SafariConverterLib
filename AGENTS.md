@@ -60,7 +60,7 @@ The library is consumed by iOS and macOS applications (adguard-ios, adguard-mini
 │   │   ├── Rules/                   # Rule parsing (NetworkRule, CosmeticRule)
 │   │   ├── Utils/                   # Shared helpers (Chars, Logger)
 │   │   ├── Affinity.swift           # Affinity OptionSet for routing rules
-│   │   ├── AffinityRulesGrouper.swift # Groups rules by affinity directives
+│   │   ├── AffinityRulesGrouper.swift # Groups rules by affinity and advanced directives
 │   │   ├── ContentBlockerType.swift # Safari content blocker type enum
 │   │   ├── ContentBlockerConverter.swift # Main converter API
 │   │   └── ConversionResult.swift   # Conversion output structure
@@ -116,13 +116,20 @@ After that the rules are transformed into Safari content blocking rules by
 
 The module also provides `AffinityRulesGrouper` — a utility for grouping
 rules across Safari content blocker types based on
-`!#safari_cb_affinity(...)` directives. See the public API:
+`!#safari_cb_affinity(...)` directives and filtering rules by the separate
+`!#safari_advanced` directive. Affinity directives support nested blocks via a
+stack, ignore a whole block containing an unknown keyword, and let `all` win
+over other known keywords. Advanced directive filtering is controlled by
+`advancedBlockingEnabled` (defaults to `false`). See the public API:
 
-- `AffinityRulesGrouper.group(rules:)` — groups rules by affinity
+- `AffinityRulesGrouper.group(rules:advancedBlockingEnabled:)` — groups rules
+  by affinity and filters advanced blocks; `advancedBlockingEnabled` defaults
+  to `false`
 - `AffinityRulesGrouper.rule(_:withAffinity:)` — wraps a rule with
   affinity directives
 - `ContentBlockerType` — enum of 6 Safari content blocker slots
-- `Affinity` — OptionSet bitmask of affinity values
+- `Affinity` — OptionSet bitmask of the six content blocker slots with
+  `Affinity.all` (empty option set) for all content blockers
 
 - `/Sources/ContentBlockerConverter` — converter library code. It is
   responsible for converting [AdGuard rules][adguardrules] to Safari

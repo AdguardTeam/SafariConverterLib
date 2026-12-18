@@ -396,15 +396,57 @@ Filter maintainers use `!#safari_cb_affinity` to define Safari content blocker
 affinity for the rules inside of the directive block. See the
 [full documentation][safari-affinity] for syntax and examples.
 
+Affinity blocks can be nested: an opening `!#safari_cb_affinity(...)` directive
+pushes onto a stack and a closing `!#safari_cb_affinity` pops it. An inner
+block temporarily overrides the outer affinity, and closing it restores the
+outer affinity. Closing an empty stack is a no-op. An empty or malformed
+opening directive, such as `!#safari_cb_affinity()`, sets no affinity and the
+rules fall back to the default content blocker of their batch.
+
+Keywords are case-sensitive and whitespace around them is trimmed. If the
+opening directive contains an unknown keyword, the whole block is ignored
+until its matching closing directive, including nested blocks inside it;
+advanced directives inside an ignored block are consumed without changing
+state. If `all` is combined with other known keywords, `all` wins and selects
+all six content blockers; combined with an unknown keyword, the block is
+ignored.
+
+Rules can also be gated by Advanced Protection using the separate
+`!#safari_advanced` directive. A bare `!#safari_advanced` opens a block with
+status `true` when no advanced block is active and closes the active block
+otherwise. `!#safari_advanced(true)` and `!#safari_advanced(false)` set the
+active status, opening a block or overriding the current status. Rules inside
+an active block are included only when its status matches
+`advancedBlockingEnabled` (`true` blocks are kept when Advanced Protection is
+enabled, `false` blocks when it is disabled). Advanced state is independent
+from the affinity stack: opening or closing either directive does not reset
+the other. An invalid status in `!#safari_advanced(...)` ignores the whole
+advanced block until its matching closing directive. Unknown directives such
+as `!#safari_future` are ignored as comments and do not change state.
+
 The library provides `AffinityRulesGrouper` utility for grouping rules across
-Safari content blocker types based on `!#safari_cb_affinity(...)` directives:
+Safari content blocker types based on `!#safari_cb_affinity(...)` and
+`!#safari_advanced` directives:
 
 ```swift
-// Group rules by affinity directives
+// Group rules with Advanced Protection disabled (the default)
 let grouped = AffinityRulesGrouper.group(rules: rules)
+
+// Group rules with Advanced Protection enabled
+let advancedGrouped = AffinityRulesGrouper.group(
+    rules: rules,
+    advancedBlockingEnabled: true
+)
 
 // Wrap a rule with affinity directives
 let wrappedRule = AffinityRulesGrouper.rule(rule, withAffinity: affinity)
+
+// Wrap a rule for the General content blocker
+let generalRule = AffinityRulesGrouper.rule(rule, withAffinity: .general)
+
+// Affinity.all is the empty option set; this wraps the rule with
+// !#safari_cb_affinity(all)
+let allRule = AffinityRulesGrouper.rule(rule, withAffinity: .all)
 ```
 
 [safari-affinity]: https://adguard.com/kb/general/ad-filtering/create-own-filters/#safari-affinity-directive

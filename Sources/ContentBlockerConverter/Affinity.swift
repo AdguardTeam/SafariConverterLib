@@ -5,8 +5,9 @@ import Foundation
 /// Affinity determines which content blocker(s) a rule should be associated
 /// with, overriding the default assignment derived from the filter group.
 ///
-/// The `all` value (rawValue 0) means the rule should be included in every
-/// content blocker.
+/// The `all` value (rawValue 0) is the empty option set and means the rule
+/// should be included in every content blocker. Because it is empty, it
+/// cannot be combined with other flags.
 public struct Affinity: OptionSet, Sendable {
     public let rawValue: UInt8
 

@@ -9,6 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Added support for the separate `!#safari_advanced` directive: bare
+  `!#safari_advanced` toggles an advanced block, explicit
+  `!#safari_advanced(true)`/`!#safari_advanced(false)` set its status, and
+  rules are included only when the active status matches
+  `advancedBlockingEnabled`. Invalid statuses ignore the whole advanced block
+  until its closing directive.
+- Added the `advancedBlockingEnabled` parameter to
+  `AffinityRulesGrouper.group(rules:advancedBlockingEnabled:)`, defaulting to
+  `false`.
+- Added stack support for nested `!#safari_cb_affinity(...)` blocks, ignoring
+  the whole block when a directive contains an unknown keyword, and `all`
+  priority over other known affinity keywords.
+
 ### Changed
 
 ### Deprecated
