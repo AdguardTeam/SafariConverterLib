@@ -224,6 +224,51 @@ final class DomainUtilsTests: XCTestCase {
         XCTAssertFalse(result, "Expected \(candidate) NOT to match wildcard domain \(domain).")
     }
 
+    func testWildcardTldOverlapping_SameDomain() {
+        XCTAssertTrue(
+            DomainUtils.isWildcardTldOverlapping(
+                exceptionDomain: "example.org",
+                wildcardDomain: "example.*"
+            )
+        )
+    }
+
+    func testWildcardTldOverlapping_SubdomainPrefix() {
+        XCTAssertTrue(
+            DomainUtils.isWildcardTldOverlapping(
+                exceptionDomain: "example.org",
+                wildcardDomain: "sub.example.*"
+            )
+        )
+    }
+
+    func testWildcardTldOverlapping_MultiLevelSuffix() {
+        XCTAssertTrue(
+            DomainUtils.isWildcardTldOverlapping(
+                exceptionDomain: "example.co.uk",
+                wildcardDomain: "sub.example.*"
+            )
+        )
+    }
+
+    func testWildcardTldOverlapping_NoOverlap() {
+        XCTAssertFalse(
+            DomainUtils.isWildcardTldOverlapping(
+                exceptionDomain: "test.org",
+                wildcardDomain: "example.*"
+            )
+        )
+    }
+
+    func testWildcardTldOverlapping_EmptyPrefix() {
+        XCTAssertFalse(
+            DomainUtils.isWildcardTldOverlapping(
+                exceptionDomain: "example.org",
+                wildcardDomain: ".*"
+            )
+        )
+    }
+
     // MARK: - Performance tests
 
     /// Baseline results (Aug 8, 2025):

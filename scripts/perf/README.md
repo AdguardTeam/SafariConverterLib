@@ -69,15 +69,17 @@ For each test listed below, run the command and parse the average time.
 | # | Filter expression | File path |
 | --- | --- | --- |
 | 1 | `ContentBlockerConverterTests/testPerformance$` | `Tests/ContentBlockerConverterTests/ContentBlockerConverterPerformanceTests.swift` |
-| 2 | `ContentBlockerConverterTests/testSpecifichidePerformance` | same as above |
-| 3 | `FilterEngineSerializationTests/testPerformanceSerialization` | `Tests/FilterEngineTests/FilterEngineSerializationTests.swift` |
-| 4 | `FilterEngineSerializationTests/testPerformanceDeserialization` | same as above |
-| 5 | `ByteArrayTrieTests/testPerformanceBuildTrie` | `Tests/FilterEngineTests/Utils/ByteArrayTrieTests.swift` |
-| 6 | `ByteArrayTrieTests/testPerformanceFind` | same as above |
-| 7 | `ByteArrayTrieTests/testPerformanceCollectPayload` | same as above |
-| 8 | `TrieNodeTests/testPerformanceBuildTrie` | `Tests/FilterEngineTests/Utils/TrieNodeTests.swift` |
-| 9 | `TrieNodeTests/testPerformanceFind` | same as above |
-| 10 | `TrieNodeTests/testPerformanceCollectPayload` | same as above |
+| 2 | `ContentBlockerConverterTests/testPerformanceSafari26` | same as above |
+| 3 | `ContentBlockerConverterTests/testSpecifichidePerformance` | same as above |
+| 4 | `ContentBlockerConverterTests/testSpecifichideSafari26Performance` | same as above |
+| 5 | `FilterEngineSerializationTests/testPerformanceSerialization` | `Tests/FilterEngineTests/FilterEngineSerializationTests.swift` |
+| 6 | `FilterEngineSerializationTests/testPerformanceDeserialization` | same as above |
+| 7 | `ByteArrayTrieTests/testPerformanceBuildTrie` | `Tests/FilterEngineTests/Utils/ByteArrayTrieTests.swift` |
+| 8 | `ByteArrayTrieTests/testPerformanceFind` | same as above |
+| 9 | `ByteArrayTrieTests/testPerformanceCollectPayload` | same as above |
+| 10 | `TrieNodeTests/testPerformanceBuildTrie` | `Tests/FilterEngineTests/Utils/TrieNodeTests.swift` |
+| 11 | `TrieNodeTests/testPerformanceFind` | same as above |
+| 12 | `TrieNodeTests/testPerformanceCollectPayload` | same as above |
 
 For each test:
 

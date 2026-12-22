@@ -1991,8 +1991,9 @@ final class ContentBlockerConverterTests: XCTestCase {
             ),
             TestCase(
                 // Test $specifichide modifier rules.
-                // Filters out all specific CSS rules for subdomain.test.com,
-                // but does not filter out test.com.
+                // Filters out all specific CSS rules for subdomain.test.com and
+                // narrows the parent test.com rule so that it no longer matches
+                // subdomain.test.com.
                 rules: [
                     "subdomain.test.com##.banner",
                     "test.com##.headeads",
@@ -2016,8 +2017,37 @@ final class ContentBlockerConverterTests: XCTestCase {
                           "type" : "css-display-none"
                         },
                         "trigger" : {
+                          "unless-domain" : [
+                            "*subdomain.test.com"
+                          ],
+                          "url-filter" : "^[^:]+://+([^:/]+\\.)?test\\.com([/:?#].*)?$"
+                        }
+                      }
+                    ]
+                    """#,
+                expectedSourceRulesCount: 4,
+                expectedSourceSafariCompatibleRulesCount: 4,
+                expectedSafariRulesCount: 2
+            ),
+            TestCase(
+                // Test $specifichide modifier rules.
+                // The exception covers the domain and all its subdomains.
+                rules: [
+                    "sub.example.org##.banner1",
+                    "example.org##.banner2",
+                    "other.org##.banner3",
+                    "@@||example.org^$specifichide",
+                ],
+                expectedSafariRulesJSON: #"""
+                    [
+                      {
+                        "action" : {
+                          "selector" : ".banner3",
+                          "type" : "css-display-none"
+                        },
+                        "trigger" : {
                           "if-domain" : [
-                            "*test.com"
+                            "*other.org"
                           ],
                           "url-filter" : ".*"
                         }
@@ -2026,7 +2056,34 @@ final class ContentBlockerConverterTests: XCTestCase {
                     """#,
                 expectedSourceRulesCount: 4,
                 expectedSourceSafariCompatibleRulesCount: 4,
-                expectedSafariRulesCount: 2
+                expectedSafariRulesCount: 1
+            ),
+            TestCase(
+                // A $specifichide exception for a subdomain narrows a parent
+                // domain rule instead of leaving it unchanged.
+                rules: [
+                    "example.org##.banner",
+                    "@@||sub.example.org^$specifichide",
+                ],
+                expectedSafariRulesJSON: #"""
+                    [
+                      {
+                        "action" : {
+                          "selector" : ".banner",
+                          "type" : "css-display-none"
+                        },
+                        "trigger" : {
+                          "unless-domain" : [
+                            "*sub.example.org"
+                          ],
+                          "url-filter" : "^[^:]+://+([^:/]+\\.)?example\\.org([/:?#].*)?$"
+                        }
+                      }
+                    ]
+                    """#,
+                expectedSourceRulesCount: 2,
+                expectedSourceSafariCompatibleRulesCount: 2,
+                expectedSafariRulesCount: 1
             ),
             TestCase(
                 // Test $specifichide modifier rules.
@@ -2087,6 +2144,600 @@ final class ContentBlockerConverterTests: XCTestCase {
                 expectedSourceSafariCompatibleRulesCount: 2,
                 expectedSafariRulesCount: 1,
                 expectedAdvancedRulesCount: 2
+            ),
+        ]
+
+        runTests(testCases)
+    }
+
+    func testConvertArraySpecifichideSafari26() {
+        let testCases: [TestCase] = [
+            TestCase(
+                // $specifichide covers a concrete domain for a TLD wildcard
+                // cosmetic rule without disabling the rule for other TLDs.
+                rules: [
+                    "example.*##.banner",
+                    "@@||example.com^$specifichide",
+                ],
+                version: .safari26,
+                expectedSafariRulesJSON: #"""
+                    [
+                      {
+                        "action" : {
+                          "selector" : ".banner",
+                          "type" : "css-display-none"
+                        },
+                        "trigger" : {
+                          "unless-domain" : [
+                            "*example.com"
+                          ],
+                          "url-filter" : "^[^:]+://+([^:/]+\\.)?example\\.[^/:]+([/:?#].*)?$"
+                        }
+                      }
+                    ]
+                    """#,
+                expectedSourceRulesCount: 2,
+                expectedSourceSafariCompatibleRulesCount: 2,
+                expectedSafariRulesCount: 1
+            ),
+            TestCase(
+                // Multiple $specifichide exceptions for the same TLD wildcard
+                // cosmetic rule are merged into unless-domain.
+                rules: [
+                    "example.*##.banner",
+                    "@@||example.com^$specifichide",
+                    "@@||example.org^$specifichide",
+                ],
+                version: .safari26,
+                expectedSafariRulesJSON: #"""
+                    [
+                      {
+                        "action" : {
+                          "selector" : ".banner",
+                          "type" : "css-display-none"
+                        },
+                        "trigger" : {
+                          "unless-domain" : [
+                            "*example.com",
+                            "*example.org"
+                          ],
+                          "url-filter" : "^[^:]+://+([^:/]+\\.)?example\\.[^/:]+([/:?#].*)?$"
+                        }
+                      }
+                    ]
+                    """#,
+                expectedSourceRulesCount: 3,
+                expectedSourceSafariCompatibleRulesCount: 3,
+                expectedSafariRulesCount: 1
+            ),
+            TestCase(
+                // A regex domain rule that is fully covered by the
+                // $specifichide exception is removed.
+                rules: [
+                    #"/example\.com/##.banner"#,
+                    "@@||example.com^$specifichide",
+                ],
+                version: .safari26,
+                expectedSafariRulesJSON: ConversionResult.EMPTY_RESULT_JSON,
+                expectedSourceRulesCount: 2,
+                expectedSourceSafariCompatibleRulesCount: 2,
+                expectedSafariRulesCount: 0
+            ),
+            TestCase(
+                // A partially covered regex domain rule is preserved for
+                // domains not covered by $specifichide.
+                rules: [
+                    #"/test\.[a-z]+/##.banner"#,
+                    "@@||test.com^$specifichide",
+                ],
+                version: .safari26,
+                expectedSafariRulesJSON: #"""
+                    [
+                      {
+                        "action" : {
+                          "selector" : ".banner",
+                          "type" : "css-display-none"
+                        },
+                        "trigger" : {
+                          "unless-domain" : [
+                            "*test.com"
+                          ],
+                          "url-filter" : "^[^:]+://+([^:/]+\\.)?test\\.[a-z]+([/:?#].*)?$"
+                        }
+                      }
+                    ]
+                    """#,
+                expectedSourceRulesCount: 2,
+                expectedSourceSafariCompatibleRulesCount: 2,
+                expectedSafariRulesCount: 1
+            ),
+            TestCase(
+                // A parent $specifichide exception covers a narrower TLD
+                // wildcard cosmetic rule.
+                rules: [
+                    "sub.example.*##.banner",
+                    "@@||example.org^$specifichide",
+                ],
+                version: .safari26,
+                expectedSafariRulesJSON: #"""
+                    [
+                      {
+                        "action" : {
+                          "selector" : ".banner",
+                          "type" : "css-display-none"
+                        },
+                        "trigger" : {
+                          "unless-domain" : [
+                            "*example.org"
+                          ],
+                          "url-filter" : "^[^:]+://+([^:/]+\\.)?sub\\.example\\.[^/:]+([/:?#].*)?$"
+                        }
+                      }
+                    ]
+                    """#,
+                expectedSourceRulesCount: 2,
+                expectedSourceSafariCompatibleRulesCount: 2,
+                expectedSafariRulesCount: 1
+            ),
+            TestCase(
+                // A parent $specifichide exception fully covers a narrower
+                // host-anchored regex cosmetic rule.
+                rules: [
+                    #"/^sub\.example\.org$/##.banner"#,
+                    "@@||example.org^$specifichide",
+                ],
+                version: .safari26,
+                expectedSafariRulesJSON: ConversionResult.EMPTY_RESULT_JSON,
+                expectedSourceRulesCount: 2,
+                expectedSourceSafariCompatibleRulesCount: 2,
+                expectedSafariRulesCount: 0
+            ),
+            TestCase(
+                // A parent $specifichide exception covers a regex rule with
+                // metacharacters under the excluded domain.
+                rules: [
+                    #"/sub\.[a-z]+\.example\.org/##.banner"#,
+                    "@@||example.org^$specifichide",
+                ],
+                version: .safari26,
+                expectedSafariRulesJSON: #"""
+                    [
+                      {
+                        "action" : {
+                          "selector" : ".banner",
+                          "type" : "css-display-none"
+                        },
+                        "trigger" : {
+                          "unless-domain" : [
+                            "*example.org"
+                          ],
+                          "url-filter" : "^[^:]+://+([^:/]+\\.)?sub\\.[a-z]+\\.example\\.org([/:?#].*)?$"
+                        }
+                      }
+                    ]
+                    """#,
+                expectedSourceRulesCount: 2,
+                expectedSourceSafariCompatibleRulesCount: 2,
+                expectedSafariRulesCount: 1
+            ),
+            TestCase(
+                // A $specifichide exception on a subdomain of a regex domain
+                // still excludes that subdomain subtree.
+                rules: [
+                    #"/sub\.[a-z]+\.example\.org/##.banner"#,
+                    "@@||foo.example.org^$specifichide",
+                ],
+                version: .safari26,
+                expectedSafariRulesJSON: #"""
+                    [
+                      {
+                        "action" : {
+                          "selector" : ".banner",
+                          "type" : "css-display-none"
+                        },
+                        "trigger" : {
+                          "unless-domain" : [
+                            "*foo.example.org"
+                          ],
+                          "url-filter" : "^[^:]+://+([^:/]+\\.)?sub\\.[a-z]+\\.example\\.org([/:?#].*)?$"
+                        }
+                      }
+                    ]
+                    """#,
+                expectedSourceRulesCount: 2,
+                expectedSourceSafariCompatibleRulesCount: 2,
+                expectedSafariRulesCount: 1
+            ),
+            TestCase(
+                // An unescaped dot in a regex domain must not be treated as a
+                // literal domain, so the rule is narrowed rather than dropped.
+                rules: [
+                    #"/example.org/##.banner"#,
+                    "@@||example.org^$specifichide",
+                ],
+                version: .safari26,
+                expectedSafariRulesJSON: #"""
+                    [
+                      {
+                        "action" : {
+                          "selector" : ".banner",
+                          "type" : "css-display-none"
+                        },
+                        "trigger" : {
+                          "unless-domain" : [
+                            "*example.org"
+                          ],
+                          "url-filter" : "^[^:]+://+([^:/]+\\.)?example.org([/:?#].*)?$"
+                        }
+                      }
+                    ]
+                    """#,
+                expectedSourceRulesCount: 2,
+                expectedSourceSafariCompatibleRulesCount: 2,
+                expectedSafariRulesCount: 1
+            ),
+            TestCase(
+                // Parent-domain narrowing cannot be represented when the rule
+                // has a custom url-filter ($path), so the rule is left as-is.
+                rules: [
+                    "[$path=/ads/]example.org##.banner",
+                    "@@||sub.example.org^$specifichide",
+                ],
+                version: .safari26,
+                expectedSafariRulesJSON: #"""
+                    [
+                      {
+                        "action" : {
+                          "selector" : ".banner",
+                          "type" : "css-display-none"
+                        },
+                        "trigger" : {
+                          "if-domain" : [
+                            "*example.org"
+                          ],
+                          "url-filter" : ".*ads"
+                        }
+                      }
+                    ]
+                    """#,
+                expectedSourceRulesCount: 2,
+                expectedSourceSafariCompatibleRulesCount: 2,
+                expectedSafariRulesCount: 1
+            ),
+            TestCase(
+                // A regex exception on a subdomain of the trailing literal
+                // suffix still narrows the rule when the label before the
+                // suffix is produced by a metacharacter.
+                rules: [
+                    #"/sub\.[a-z]+1\.example\.org/##.banner"#,
+                    "@@||server1.example.org^$specifichide",
+                ],
+                version: .safari26,
+                expectedSafariRulesJSON: #"""
+                    [
+                      {
+                        "action" : {
+                          "selector" : ".banner",
+                          "type" : "css-display-none"
+                        },
+                        "trigger" : {
+                          "unless-domain" : [
+                            "*server1.example.org"
+                          ],
+                          "url-filter" : "^[^:]+://+([^:/]+\\.)?sub\\.[a-z]+1\\.example\\.org([/:?#].*)?$"
+                        }
+                      }
+                    ]
+                    """#,
+                expectedSourceRulesCount: 2,
+                expectedSourceSafariCompatibleRulesCount: 2,
+                expectedSafariRulesCount: 1
+            ),
+            TestCase(
+                // A bare TLD suffix must not make all regex rules overlapping
+                // every exception in that TLD.
+                rules: [
+                    #"/mirror[0-9]+\.com/##.banner"#,
+                    "@@||google.com^$specifichide",
+                ],
+                version: .safari26,
+                expectedSafariRulesJSON: #"""
+                    [
+                      {
+                        "action" : {
+                          "selector" : ".banner",
+                          "type" : "css-display-none"
+                        },
+                        "trigger" : {
+                          "if-frame-url" : [
+                            "^[^:]+://+([^:/]+\\.)?mirror[0-9]+\\.com([/:?#].*)?$"
+                          ],
+                          "url-filter" : ".*"
+                        }
+                      }
+                    ]
+                    """#,
+                expectedSourceRulesCount: 2,
+                expectedSourceSafariCompatibleRulesCount: 2,
+                expectedSafariRulesCount: 1
+            ),
+            TestCase(
+                // A leading literal subdomain prefix in a regex domain is
+                // matched against the exception domain.
+                rules: [
+                    #"/sub\.example\.[a-z]+/##.banner"#,
+                    "@@||example.org^$specifichide",
+                ],
+                version: .safari26,
+                expectedSafariRulesJSON: #"""
+                    [
+                      {
+                        "action" : {
+                          "selector" : ".banner",
+                          "type" : "css-display-none"
+                        },
+                        "trigger" : {
+                          "unless-domain" : [
+                            "*example.org"
+                          ],
+                          "url-filter" : "^[^:]+://+([^:/]+\\.)?sub\\.example\\.[a-z]+([/:?#].*)?$"
+                        }
+                      }
+                    ]
+                    """#,
+                expectedSourceRulesCount: 2,
+                expectedSourceSafariCompatibleRulesCount: 2,
+                expectedSafariRulesCount: 1
+            ),
+            TestCase(
+                // A leading literal subdomain prefix with a metacharacter
+                // before the label separator is matched against the exception.
+                rules: [
+                    #"/ads[0-9]+\..*/##.banner"#,
+                    "@@||example.org^$specifichide",
+                ],
+                version: .safari26,
+                expectedSafariRulesJSON: #"""
+                    [
+                      {
+                        "action" : {
+                          "selector" : ".banner",
+                          "type" : "css-display-none"
+                        },
+                        "trigger" : {
+                          "unless-domain" : [
+                            "*example.org"
+                          ],
+                          "url-filter" : "^[^:]+://+([^:/]+\\.)?ads[0-9]+\\..*([/:?#].*)?$"
+                        }
+                      }
+                    ]
+                    """#,
+                expectedSourceRulesCount: 2,
+                expectedSourceSafariCompatibleRulesCount: 2,
+                expectedSafariRulesCount: 1
+            ),
+            TestCase(
+                // A leading literal subdomain prefix with a wildcard tail is
+                // matched against the exception domain.
+                rules: [
+                    #"/ads\..*/##.banner"#,
+                    "@@||example.org^$specifichide",
+                ],
+                version: .safari26,
+                expectedSafariRulesJSON: #"""
+                    [
+                      {
+                        "action" : {
+                          "selector" : ".banner",
+                          "type" : "css-display-none"
+                        },
+                        "trigger" : {
+                          "unless-domain" : [
+                            "*example.org"
+                          ],
+                          "url-filter" : "^[^:]+://+([^:/]+\\.)?ads\\..*([/:?#].*)?$"
+                        }
+                      }
+                    ]
+                    """#,
+                expectedSourceRulesCount: 2,
+                expectedSourceSafariCompatibleRulesCount: 2,
+                expectedSafariRulesCount: 1
+            ),
+            TestCase(
+                // Regex domains are matched case-insensitively like Safari
+                // content blocker patterns.
+                rules: [
+                    #"/EXAMPLE\.COM/##.banner"#,
+                    "@@||example.com^$specifichide",
+                ],
+                version: .safari26,
+                expectedSafariRulesJSON: ConversionResult.EMPTY_RESULT_JSON,
+                expectedSourceRulesCount: 2,
+                expectedSourceSafariCompatibleRulesCount: 2,
+                expectedSafariRulesCount: 0
+            ),
+            TestCase(
+                // A fully covered frame-url pattern is removed even when the
+                // trigger has a custom url-filter.
+                rules: [
+                    #"[$path=/ads/]/example\.org/##.banner"#,
+                    "@@||example.org^$specifichide",
+                ],
+                version: .safari26,
+                expectedSafariRulesJSON: ConversionResult.EMPTY_RESULT_JSON,
+                expectedSourceRulesCount: 2,
+                expectedSourceSafariCompatibleRulesCount: 2,
+                expectedSafariRulesCount: 0
+            ),
+            TestCase(
+                // A host-anchored regex matches only the exact host, so a
+                // subdomain exception must not narrow it.
+                rules: [
+                    #"/^example\.org$/##.banner"#,
+                    "@@||sub.example.org^$specifichide",
+                ],
+                version: .safari26,
+                expectedSafariRulesJSON: #"""
+                    [
+                      {
+                        "action" : {
+                          "selector" : ".banner",
+                          "type" : "css-display-none"
+                        },
+                        "trigger" : {
+                          "if-frame-url" : [
+                            "^[^:]+://+example\\.org([/:?#].*)?$"
+                          ],
+                          "url-filter" : ".*"
+                        }
+                      }
+                    ]
+                    """#,
+                expectedSourceRulesCount: 2,
+                expectedSourceSafariCompatibleRulesCount: 2,
+                expectedSafariRulesCount: 1
+            ),
+            TestCase(
+                // A regex domain rule that does not match the $specifichide
+                // domain must not be modified.
+                rules: [
+                    #"/other\.com/##.banner"#,
+                    "@@||example.com^$specifichide",
+                ],
+                version: .safari26,
+                expectedSafariRulesJSON: #"""
+                    [
+                      {
+                        "action" : {
+                          "selector" : ".banner",
+                          "type" : "css-display-none"
+                        },
+                        "trigger" : {
+                          "if-frame-url" : [
+                            "^[^:]+://+([^:/]+\\.)?other\\.com([/:?#].*)?$"
+                          ],
+                          "url-filter" : ".*"
+                        }
+                      }
+                    ]
+                    """#,
+                expectedSourceRulesCount: 2,
+                expectedSourceSafariCompatibleRulesCount: 2,
+                expectedSafariRulesCount: 1
+            ),
+            TestCase(
+                // Generic rules using unless-frame-url are not affected by
+                // $specifichide.
+                rules: [
+                    "~example.*##.banner",
+                    "@@||example.com^$specifichide",
+                ],
+                version: .safari26,
+                expectedSafariRulesJSON: #"""
+                    [
+                      {
+                        "action" : {
+                          "selector" : ".banner",
+                          "type" : "css-display-none"
+                        },
+                        "trigger" : {
+                          "unless-frame-url" : [
+                            "^[^:]+://+([^:/]+\\.)?example\\.[^/:]+([/:?#].*)?$"
+                          ],
+                          "url-filter" : ".*"
+                        }
+                      }
+                    ]
+                    """#,
+                expectedSourceRulesCount: 2,
+                expectedSourceSafariCompatibleRulesCount: 2,
+                expectedSafariRulesCount: 1
+            ),
+            TestCase(
+                // Mixed permitted/restricted rules are specific rules and are
+                // disabled when the $specifichide exception covers the
+                // permitted domain.
+                rules: [
+                    "example.org,~sub.example.org##.banner",
+                    "@@||example.org^$specifichide",
+                ],
+                version: .safari26,
+                expectedSafariRulesJSON: ConversionResult.EMPTY_RESULT_JSON,
+                expectedSourceRulesCount: 2,
+                expectedSourceSafariCompatibleRulesCount: 2,
+                expectedSafariRulesCount: 0
+            ),
+            TestCase(
+                // A parent $specifichide exception covers the permitted
+                // domain of a mixed rule.
+                rules: [
+                    "sub.example.org,~other.org##.banner",
+                    "@@||example.org^$specifichide",
+                ],
+                version: .safari26,
+                expectedSafariRulesJSON: ConversionResult.EMPTY_RESULT_JSON,
+                expectedSourceRulesCount: 2,
+                expectedSourceSafariCompatibleRulesCount: 2,
+                expectedSafariRulesCount: 0
+            ),
+            TestCase(
+                // A parent $specifichide exception is added to unless-domain
+                // for a mixed rule with a TLD wildcard permitted domain.
+                rules: [
+                    "sub.example.*,~a.sub.example.com##.banner",
+                    "@@||example.org^$specifichide",
+                ],
+                version: .safari26,
+                expectedSafariRulesJSON: #"""
+                    [
+                      {
+                        "action" : {
+                          "selector" : ".banner",
+                          "type" : "css-display-none"
+                        },
+                        "trigger" : {
+                          "unless-domain" : [
+                            "*a.sub.example.com",
+                            "*example.org"
+                          ],
+                          "url-filter" : "^[^:]+://+([^:/]+\\.)?sub\\.example\\..*[/:&?]?"
+                        }
+                      }
+                    ]
+                    """#,
+                expectedSourceRulesCount: 2,
+                expectedSourceSafariCompatibleRulesCount: 2,
+                expectedSafariRulesCount: 1
+            ),
+            TestCase(
+                // A generic $path rule with an excluded domain is not a mixed
+                // specific rule and must not be modified by $specifichide.
+                rules: [
+                    "[$path=/.*/]~example.org##.banner",
+                    "@@||example.com^$specifichide",
+                ],
+                version: .safari26,
+                expectedSafariRulesJSON: #"""
+                    [
+                      {
+                        "action" : {
+                          "selector" : ".banner",
+                          "type" : "css-display-none"
+                        },
+                        "trigger" : {
+                          "unless-domain" : [
+                            "*example.org"
+                          ],
+                          "url-filter" : ".*.*"
+                        }
+                      }
+                    ]
+                    """#,
+                expectedSourceRulesCount: 2,
+                expectedSourceSafariCompatibleRulesCount: 2,
+                expectedSafariRulesCount: 1
             ),
         ]
 

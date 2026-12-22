@@ -124,6 +124,41 @@ extension ContentBlockerConverterTests {
         }
     }
 
+    /// Benchmark test for convertArray performance on Safari 26+.
+    ///
+    /// Baseline results (Dec 21, 2026):
+    /// - Machine: Apple Virtual Machine 1 M6 (Virtual), 4GB RAM
+    /// - OS: macOS 26.4
+    /// - Swift: 6.3.1
+    /// - Average execution time: ~0.606 seconds
+    ///
+    /// To get your machine info: `system_profiler SPHardwareDataType`
+    /// To get your macOS version: `sw_vers`
+    /// To get your Swift version: `swift --version`
+    func testPerformanceSafari26() {
+        let thisSourceFile = URL(fileURLWithPath: #file)
+        let thisDirectory = thisSourceFile.deletingLastPathComponent()
+        let resourceURL = thisDirectory.appendingPathComponent("Resources/test-rules.txt")
+
+        let content = try! String(contentsOf: resourceURL, encoding: String.Encoding.utf8)
+        let rules = content.components(separatedBy: "\n")
+
+        self.measure {
+            let conversionResult = ContentBlockerConverter().convertArray(
+                rules: rules,
+                safariVersion: SafariVersion.safari26,
+                advancedBlocking: true
+            )
+
+            XCTAssertEqual(conversionResult.sourceRulesCount, 32660)
+            XCTAssertEqual(conversionResult.safariRulesCount, 20219)
+            XCTAssertEqual(conversionResult.sourceSafariCompatibleRulesCount, 28620)
+            XCTAssertEqual(conversionResult.advancedRulesCount, 7299)
+            XCTAssertEqual(conversionResult.errorsCount, 88)
+            XCTAssertEqual(conversionResult.discardedSafariRules, 0)
+        }
+    }
+
     /// Benchmark test for handling $specifichide rules
     ///
     /// Baseline results (Aug 2025):
@@ -177,6 +212,51 @@ extension ContentBlockerConverterTests {
 
         self.measure {
             let conversionResult = ContentBlockerConverter().convertArray(rules: rules)
+
+            XCTAssertEqual(conversionResult.sourceRulesCount, rulePairsCount * 2)
+            XCTAssertEqual(conversionResult.safariRulesCount, rulePairsCount)
+            XCTAssertEqual(conversionResult.errorsCount, 0)
+            XCTAssertEqual(conversionResult.discardedSafariRules, 0)
+        }
+    }
+
+    /// Benchmark test for handling $specifichide rules on Safari 26+.
+    ///
+    /// Covers TLD wildcard, regex, and mixed-domain rules that use
+    /// `if-frame-url` and mixed-domain triggers on Safari 26+.
+    ///
+    /// Baseline results (Dec 21, 2026):
+    /// - Machine: Apple Virtual Machine 1 M6 (Virtual), 4GB RAM
+    /// - OS: macOS 26.4
+    /// - Swift: 6.3.1
+    /// - Average execution time: ~0.042 seconds
+    ///
+    /// To get your machine info: `system_profiler SPHardwareDataType`
+    /// To get your macOS version: `sw_vers`
+    /// To get your Swift version: `swift --version`
+    func testSpecifichideSafari26Performance() {
+        let rulePairsCount: Int = 1000
+        var rules = [String]()
+
+        for index in 1...rulePairsCount {
+            switch index % 3 {
+            case 0:
+                rules.append("example\(index).*##.banner")
+                rules.append("@@||example\(index).com^$specifichide")
+            case 1:
+                rules.append("/sub\\.[a-z]+\\.example\(index)\\.org/##.banner")
+                rules.append("@@||example\(index).org^$specifichide")
+            default:
+                rules.append("sub.example\(index).*,~a.sub.example\(index).com##.banner")
+                rules.append("@@||example\(index).org^$specifichide")
+            }
+        }
+
+        self.measure {
+            let conversionResult = ContentBlockerConverter().convertArray(
+                rules: rules,
+                safariVersion: .safari26
+            )
 
             XCTAssertEqual(conversionResult.sourceRulesCount, rulePairsCount * 2)
             XCTAssertEqual(conversionResult.safariRulesCount, rulePairsCount)

@@ -230,16 +230,22 @@ certainly supports the most important types of those rules.
   `$content` modifier are limited to `document` resource type.
 
 - `$specifichide` is implemented by scanning existing element hiding rules and
-  removing the target domain from their `if-domain` array.
+  excluding the target domain from their domain restrictions.
 
     - `$specifichide` rules MUST target a domain, i.e. be like this:
     `||example.org^$specifichide`. Rules with more specific patterns will be
     discarded, i.e. `||example.org/path$specifichide` will not be supported.
-    - `$specifichide` rules only cover rules that target the same domain as the
-    rule itself, subdomains are ignored. I.e. the rule
-    `@@||example.org^$specifichide` will disable `example.org##.banner`, but
-    will ignore `sub.example.org##.banner`. This limitation may be lifted if
-    [#72] is implemented.
+    - `$specifichide` rules cover the target domain and its subdomains. I.e.
+    the rule `@@||example.org^$specifichide` will disable both
+    `example.org##.banner` and `sub.example.org##.banner`.
+    - Starting with Safari 26, `$specifichide` also applies to cosmetic rules
+    with "Any TLD" (`example.*##.banner`) and regex domains
+    (`/example\.[a-z]+/##.banner`). The rule is kept for domains that are not
+    covered by the exception.
+    - Narrowing a parent domain or `if-frame-url` rule requires replacing
+    `url-filter`, so rules with `$path` (custom `url-filter`) are not narrowed
+    when the exception targets a subdomain. Fully covered `if-frame-url`
+    patterns are still removed.
 
 - `urlblock`, `genericblock`, `generichide`, `elemhide`, `specifichide`, and
   `jsinject` modifiers can be used only as a single modifier in a rule. This
@@ -263,7 +269,6 @@ certainly supports the most important types of those rules.
 [#69]: https://github.com/AdguardTeam/SafariConverterLib/issues/69
 [#70]: https://github.com/AdguardTeam/SafariConverterLib/issues/70
 [#71]: https://github.com/AdguardTeam/SafariConverterLib/issues/71
-[#72]: https://github.com/AdguardTeam/SafariConverterLib/issues/72
 [#73]: https://github.com/AdguardTeam/SafariConverterLib/issues/73
 
 #### Not supported

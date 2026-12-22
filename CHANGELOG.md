@@ -30,6 +30,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Fixed `$specifichide` so it also disables specific cosmetic rules for
+  subdomains of the exception domain: [#72]
+- Fixed `$specifichide` so it applies to cosmetic rules with wildcard TLD and
+  regex domains on Safari 26+ by excluding the exception domain from
+  `if-frame-url` rules: [#119]
+
 ### Security
 
 ## [4.3.4] - 2026-12-10
@@ -473,6 +479,8 @@ Here's how it was achieved:
 [2.0.38]: https://github.com/AdguardTeam/SafariConverterLib/compare/v2.0.34...v2.0.38
 [2.0.34]: https://github.com/AdguardTeam/SafariConverterLib/releases/tag/v2.0.34
 [#120]: https://github.com/AdguardTeam/SafariConverterLib/issues/120
+[#119]: https://github.com/AdguardTeam/SafariConverterLib/issues/119
+[#72]: https://github.com/AdguardTeam/SafariConverterLib/issues/72
 [#110]: https://github.com/AdguardTeam/SafariConverterLib/issues/110
 [#100]: https://github.com/AdguardTeam/SafariConverterLib/issues/100
 [#88]: https://github.com/AdguardTeam/SafariConverterLib/issues/88

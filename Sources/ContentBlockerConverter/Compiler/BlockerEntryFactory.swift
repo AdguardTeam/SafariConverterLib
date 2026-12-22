@@ -264,6 +264,8 @@ class BlockerEntryFactory {
             var trigger = BlockerEntry.Trigger(urlFilter: urlFilter)
             let restricted = resolveDomains(domains: rule.restrictedDomains)
             trigger.unlessDomain = restricted
+            trigger.isMixedDomainsRule = true
+            trigger.sourceDomainsByPattern[urlFilter] = domain
 
             let action = BlockerEntry.Action(type: "css-display-none", selector: rule.content)
             let result = BlockerEntry(trigger: trigger, action: action)
@@ -586,12 +588,12 @@ class BlockerEntryFactory {
         if included.isEmpty && !plain.isEmpty && !special.isEmpty {
             var trigger = baseTrigger
             let plainPatterns = try plain.map {
-                try createPlainDomainFrameUrlPattern(domain: $0)
+                try BlockerEntryFactory.createPlainDomainFrameUrlPattern(domain: $0)
             }
             let specialPatterns = try createFrameUrlPatterns(
                 domains: special
             )
-            trigger.unlessFrameUrl = plainPatterns + specialPatterns
+            trigger.unlessFrameUrl = plainPatterns + specialPatterns.map(\.pattern)
             return [trigger]
         }
 
@@ -613,10 +615,15 @@ class BlockerEntryFactory {
         if !special.isEmpty {
             var trigger = baseTrigger
             let frameUrlPatterns = try createFrameUrlPatterns(domains: special)
+            let patterns = frameUrlPatterns.map(\.pattern)
             if included.isEmpty {
-                trigger.unlessFrameUrl = frameUrlPatterns
+                trigger.unlessFrameUrl = patterns
             } else {
-                trigger.ifFrameUrl = frameUrlPatterns
+                trigger.ifFrameUrl = patterns
+                for frameUrlPattern in frameUrlPatterns {
+                    trigger.sourceDomainsByPattern[frameUrlPattern.pattern] =
+                        frameUrlPattern.domain
+                }
             }
             triggers.append(trigger)
         }
@@ -649,17 +656,25 @@ class BlockerEntryFactory {
         return domain.hasSuffix(".*")
     }
 
-    private func createFrameUrlPatterns(domains: [String]) throws -> [String] {
+    private struct FrameUrlPattern {
+        let pattern: String
+        let domain: String
+    }
+
+    private func createFrameUrlPatterns(domains: [String]) throws -> [FrameUrlPattern] {
         return try domains.map { domain in
+            let pattern: String
             if isTldWildcardDomain(domain) {
-                return try createTldWildcardFrameUrlPattern(domain: domain)
+                pattern = try createTldWildcardFrameUrlPattern(domain: domain)
             } else if SimpleRegex.isRegexPattern(domain) {
-                return try createRegexFrameUrlPattern(domain: domain)
+                pattern = try createRegexFrameUrlPattern(domain: domain)
+            } else {
+                throw ConversionError.invalidDomains(
+                    message: "Unsupported frame-url domain pattern: \(domain)"
+                )
             }
 
-            throw ConversionError.invalidDomains(
-                message: "Unsupported frame-url domain pattern: \(domain)"
-            )
+            return FrameUrlPattern(pattern: pattern, domain: domain)
         }
     }
 
@@ -668,12 +683,12 @@ class BlockerEntryFactory {
     ///
     /// For example, `test.com` becomes:
     /// `^[^:]+://+([^:/]+\.)?test\.com([/:?#].*)?$`
-    private func createPlainDomainFrameUrlPattern(
+    static func createPlainDomainFrameUrlPattern(
         domain: String
     ) throws -> String {
         let escaped = domain.replacingOccurrences(of: ".", with: #"\."#)
         let pattern = #"^[^:]+://+([^:/]+\.)?\#(escaped)([/:?#].*)?$"#
-        try validateSafariRegex(pattern: pattern, context: domain)
+        try Self.validateSafariRegex(pattern: pattern, context: domain)
         return pattern
     }
 
@@ -684,7 +699,7 @@ class BlockerEntryFactory {
         let prefix = String(domain.dropLast(2))
         let escaped = prefix.replacingOccurrences(of: ".", with: #"\."#)
         let pattern = #"^[^:]+://+([^:/]+\.)?\#(escaped)\.[^/:]+([/:?#].*)?$"#
-        try validateSafariRegex(pattern: pattern, context: domain)
+        try Self.validateSafariRegex(pattern: pattern, context: domain)
         return pattern
     }
 
@@ -720,11 +735,11 @@ class BlockerEntryFactory {
             pattern = #"^[^:]+://+([^:/]+\.)?\#(inner)([/:?#].*)?$"#
         }
 
-        try validateSafariRegex(pattern: pattern, context: domain)
+        try Self.validateSafariRegex(pattern: pattern, context: domain)
         return pattern
     }
 
-    private func validateSafariRegex(pattern: String, context: String) throws {
+    private static func validateSafariRegex(pattern: String, context: String) throws {
         let support = SafariRegex.isSupported(pattern: pattern)
         switch support {
         case .success:

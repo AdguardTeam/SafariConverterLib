@@ -72,6 +72,14 @@ public struct BlockerEntry: Codable, Equatable, CustomStringConvertible {
         public var caseSensitive: Bool?
         public var loadContext: [String]?
 
+        /// Internal metadata not encoded to JSON: maps generated patterns to
+        /// the source rule domains they were created from.
+        var sourceDomainsByPattern: [String: String] = [:]
+
+        /// Internal metadata: marks entries created from mixed
+        /// permitted/restricted cosmetic domain rules.
+        var isMixedDomainsRule: Bool = false
+
         // swiftlint:disable:next nesting
         enum CodingKeys: String, CodingKey {
             case ifDomain = "if-domain"

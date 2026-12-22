@@ -45,6 +45,79 @@ public enum DomainUtils {
         return isDomainOrSubdomainFast(candidate: candidate, domain: domain)
     }
 
+    /// Extracts the public suffix of the domain.
+    static func publicSuffix(of domain: String) -> String? {
+        return PublicSuffixList.parsePublicSuffix(domain)?.suffix
+    }
+
+    /// Determines whether the domain itself is a public suffix or a bare TLD.
+    static func isPublicSuffix(_ domain: String) -> Bool {
+        guard !domain.isEmpty, let suffix = publicSuffix(of: domain) else {
+            return false
+        }
+        return suffix == domain
+    }
+
+    /// Checks whether a TLD wildcard domain (e.g. `example.*` or
+    /// `sub.example.*`) can match a domain from `domain`'s subtree.
+    ///
+    /// For example, `sub.example.*` matches `sub.example.org`, which is a
+    /// subdomain of `example.org`, so the result is `true`.
+    static func isWildcardTldOverlapping(
+        exceptionDomain: String,
+        wildcardDomain: String
+    ) -> Bool {
+        return isWildcardTldOverlapping(
+            exceptionDomain: exceptionDomain,
+            exceptionSuffix: publicSuffix(of: exceptionDomain),
+            wildcardDomain: wildcardDomain
+        )
+    }
+
+    /// Same as `isDomainOrSubdomain(candidate:domain:)`, but with a
+    /// precomputed candidate public suffix to avoid repeated PSL lookups.
+    static func isDomainOrSubdomain(
+        candidate: String,
+        domain: String,
+        candidatePublicSuffix: String?
+    ) -> Bool {
+        guard domain.hasSuffix(".*") else {
+            return isDomainOrSubdomainFast(candidate: candidate, domain: domain)
+        }
+
+        let prefix = String(domain.dropLast(2))
+        guard !prefix.isEmpty, let suffix = candidatePublicSuffix else {
+            return false
+        }
+
+        let baseDomain = prefix + "." + suffix
+        return isDomainOrSubdomainFast(candidate: candidate, domain: baseDomain)
+    }
+
+    /// Same as `isWildcardTldOverlapping`, but with a precomputed exception
+    /// public suffix.
+    static func isWildcardTldOverlapping(
+        exceptionDomain: String,
+        exceptionSuffix: String?,
+        wildcardDomain: String
+    ) -> Bool {
+        guard wildcardDomain.hasSuffix(".*") else {
+            return false
+        }
+
+        let prefix = String(wildcardDomain.dropLast(2))
+        guard !prefix.isEmpty else {
+            return false
+        }
+
+        guard let suffix = exceptionSuffix else {
+            return false
+        }
+
+        let baseDomain = prefix + "." + suffix
+        return isDomainOrSubdomainFast(candidate: baseDomain, domain: exceptionDomain)
+    }
+
     /// Handles the case when domain ends with `.*` and checks if `candidate` is
     /// a subdomain (or exactly one of the domains disregarding the TLD).
     private static func isDomainOrSubdomainWithWildcard(candidate: String, domain: String) -> Bool {
