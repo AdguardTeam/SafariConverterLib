@@ -209,7 +209,9 @@ certainly supports the most important types of those rules.
     - Rule without `$domain` is **not supported**: `$denyallow=a.com|b.com`.
 
 - `$popup` - popup rules are supported, but they're basically the same as
-  `$document`-blocking rules and will not attempt to close the tab.
+  `$document`-blocking rules and will not attempt to close the tab. Starting with
+  Safari 15 they don't block iframes unless the rule also has `$subdocument` or
+  `$document`.
 
 - Exception rules (`@@`) disable cosmetic filtering on matching domains.
 

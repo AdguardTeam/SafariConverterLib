@@ -855,6 +855,36 @@ final class BlockerEntryFactoryTests: XCTestCase {
                     )
                 )
             ),
+            TestCase(
+                // Blocklist $popup rule on a newer Safari must not block iframes.
+                ruleText: "||example.org^$popup",
+                version: SafariVersion.safari15,
+                expectedEntry: BlockerEntry(
+                    trigger: BlockerEntry.Trigger(
+                        urlFilter: #"^[^:]+://+([^:/]+\.)?example\.org[/:]"#,
+                        resourceType: ["document"],
+                        loadContext: ["top-frame"]
+                    ),
+                    action: BlockerEntry.Action(
+                        type: "block"
+                    )
+                )
+            ),
+            TestCase(
+                // $popup together with $subdocument blocks both.
+                ruleText: "||example.org^$popup,subdocument",
+                version: SafariVersion.safari15,
+                expectedEntry: BlockerEntry(
+                    trigger: BlockerEntry.Trigger(
+                        urlFilter: #"^[^:]+://+([^:/]+\.)?example\.org[/:]"#,
+                        resourceType: ["document"],
+                        loadContext: ["child-frame", "top-frame"]
+                    ),
+                    action: BlockerEntry.Action(
+                        type: "block"
+                    )
+                )
+            ),
         ]
 
         for testCase in testCases {
@@ -881,6 +911,20 @@ final class BlockerEntryFactoryTests: XCTestCase {
             TestCase(
                 // Whitelist $document rule.
                 ruleText: "@@||example.com^$document",
+                expectedEntry: BlockerEntry(
+                    trigger: BlockerEntry.Trigger(
+                        ifDomain: ["*example.com"],
+                        urlFilter: ".*"
+                    ),
+                    action: BlockerEntry.Action(
+                        type: "ignore-previous-rules"
+                    )
+                )
+            ),
+            TestCase(
+                // Whitelist $document rule still unblocks iframes with $popup.
+                ruleText: "@@||example.com^$document,popup",
+                version: SafariVersion.safari15,
                 expectedEntry: BlockerEntry(
                     trigger: BlockerEntry.Trigger(
                         ifDomain: ["*example.com"],
