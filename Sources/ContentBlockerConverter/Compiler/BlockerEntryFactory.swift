@@ -480,7 +480,12 @@ class BlockerEntryFactory {
             {
                 context.append("child-frame")
             }
-            if rule.hasRestrictedContentType(contentType: .subdocument) {
+            // A popup is always a top-level page. Without `top-frame` the rule
+            // would match iframes too, as they are also a `document` in Safari.
+            // Next to `$popup`, options such as `$document` still match both.
+            if rule.hasRestrictedContentType(contentType: .subdocument)
+                || rule.enabledOptions.intersection(.documentLevel) == .popup
+            {
                 context.append("top-frame")
             }
         }

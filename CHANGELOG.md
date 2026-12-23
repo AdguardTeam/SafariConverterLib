@@ -35,6 +35,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed `$specifichide` so it applies to cosmetic rules with wildcard TLD and
   regex domains on Safari 26+ by excluding the exception domain from
   `if-frame-url` rules: [#119]
+- Fixed `$popup` rules so they don't block iframes on Safari 15+ unless they
+  also have `$subdocument` or `$document`: [#125]
 
 ### Security
 
@@ -480,6 +482,7 @@ Here's how it was achieved:
 [2.0.34]: https://github.com/AdguardTeam/SafariConverterLib/releases/tag/v2.0.34
 [#120]: https://github.com/AdguardTeam/SafariConverterLib/issues/120
 [#119]: https://github.com/AdguardTeam/SafariConverterLib/issues/119
+[#125]: https://github.com/AdguardTeam/SafariConverterLib/issues/125
 [#72]: https://github.com/AdguardTeam/SafariConverterLib/issues/72
 [#110]: https://github.com/AdguardTeam/SafariConverterLib/issues/110
 [#100]: https://github.com/AdguardTeam/SafariConverterLib/issues/100
