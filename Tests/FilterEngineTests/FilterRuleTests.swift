@@ -1,9 +1,62 @@
 import ContentBlockerConverter
+import Foundation
 import XCTest
 
 @testable import FilterEngine
 
 final class FilterRuleTests: XCTestCase {
+    // MARK: - Codable
+
+    func testDecodeJSONWithoutIsGeneric() throws {
+        let json = """
+            {
+              "action" : 16,
+              "urlPattern" : "*",
+              "priority" : 0,
+              "permittedDomains" : [
+                "example.org"
+              ],
+              "restrictedDomains" : [
+
+              ],
+              "cosmeticContent" : ".banner"
+            }
+            """
+
+        let rule = try JSONDecoder().decode(
+            FilterRule.self,
+            from: Data(json.utf8)
+        )
+
+        XCTAssertFalse(rule.isGeneric)
+        XCTAssertEqual(rule.action, [.cssDisplayNone])
+        XCTAssertEqual(rule.urlPattern, "*")
+        XCTAssertEqual(rule.priority, 0)
+        XCTAssertEqual(rule.permittedDomains, ["example.org"])
+        XCTAssertEqual(rule.restrictedDomains, [])
+        XCTAssertEqual(rule.cosmeticContent, ".banner")
+    }
+
+    func testEncodeDecodeJSONPreservesIsGeneric() throws {
+        let rule = FilterRule(
+            action: [.cssDisplayNone],
+            urlPattern: "*",
+            urlRegex: nil,
+            pathRegex: nil,
+            priority: 0,
+            permittedDomains: ["example.org"],
+            restrictedDomains: [],
+            isGeneric: true,
+            cosmeticContent: ".banner"
+        )
+
+        let data = try JSONEncoder().encode(rule)
+        let decoded = try JSONDecoder().decode(FilterRule.self, from: data)
+
+        XCTAssertTrue(decoded.isGeneric)
+        XCTAssertEqual(decoded.permittedDomains, ["example.org"])
+        XCTAssertEqual(decoded.cosmeticContent, ".banner")
+    }
     // MARK: - Init from rules
 
     func testInitFromRule() {
@@ -18,6 +71,7 @@ final class FilterRuleTests: XCTestCase {
             var expectedPriority: UInt8 = 1
             var expectedPermittedDomains: [String]? = []
             var expectedRestrictedDomains: [String]? = []
+            var expectedIsGeneric: Bool?
             var expectedCosmeticContent: String?
         }
 
@@ -39,6 +93,7 @@ final class FilterRuleTests: XCTestCase {
                 expectedAction: [.cssDisplayNone],
                 expectedUrlPattern: "*",
                 expectedPriority: 0,
+                expectedIsGeneric: true,
                 expectedCosmeticContent: ".banner"
             ),
             TestCase(
@@ -103,6 +158,7 @@ final class FilterRuleTests: XCTestCase {
                 expectedPriority: 0,
                 expectedPermittedDomains: ["example.org"],
                 expectedRestrictedDomains: ["example.com"],
+                expectedIsGeneric: false,
                 expectedCosmeticContent: ".banner"
             ),
             TestCase(
@@ -163,6 +219,9 @@ final class FilterRuleTests: XCTestCase {
                     testCase.expectedRestrictedDomains,
                     msg
                 )
+                if let expectedIsGeneric = testCase.expectedIsGeneric {
+                    XCTAssertEqual(filterRule.isGeneric, expectedIsGeneric, msg)
+                }
                 XCTAssertEqual(filterRule.cosmeticContent, testCase.expectedCosmeticContent, msg)
                 XCTAssertFalse(
                     testCase.expectedError,

@@ -24,6 +24,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Filter engine binary serialization schema version bumped to 3 to persist
+  whether a cosmetic rule originated as a generic rule.
+
 ### Deprecated
 
 ### Removed
@@ -35,6 +38,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed `$specifichide` so it applies to cosmetic rules with wildcard TLD and
   regex domains on Safari 26+ by excluding the exception domain from
   `if-frame-url` rules: [#119]
+- Fixed scriptlet exception rules so `#@%#//scriptlet()`,
+  `#@%#//scriptlet('')`, and `#@%#//scriptlet('name')` disable scriptlets as
+  expected, including with negated and TLD wildcard domains: [#103]
+- Fixed cosmetic exception rules with mixed permitted and negated domains
+  (including TLD wildcard domains) so they no longer over-restrict rules, do
+  not produce unsupported mixed domains for Safari < 16.4 or `$path` rules,
+  keep carve-outs within the original rule domains, narrow wildcard exception
+  domains to concrete domains before restricting rules, and drop redundant
+  restricted domains when a negated-only exception narrows a generic rule.
+- Fixed conversion of uBO scriptlet rules with empty arguments: only scriptlet
+  exceptions like `#@#+js()` are converted to `#@%#//scriptlet()` now, regular
+  rules like `##+js()` are ignored.
+- Fixed generic element hiding rules narrowed by cosmetic exceptions so they
+  keep generic semantics: `$generichide` disables them and `$specifichide`
+  does not, including after CSS rule compaction.
 
 ### Security
 
@@ -480,6 +498,7 @@ Here's how it was achieved:
 [2.0.34]: https://github.com/AdguardTeam/SafariConverterLib/releases/tag/v2.0.34
 [#120]: https://github.com/AdguardTeam/SafariConverterLib/issues/120
 [#119]: https://github.com/AdguardTeam/SafariConverterLib/issues/119
+[#103]: https://github.com/AdguardTeam/SafariConverterLib/issues/103
 [#72]: https://github.com/AdguardTeam/SafariConverterLib/issues/72
 [#110]: https://github.com/AdguardTeam/SafariConverterLib/issues/110
 [#100]: https://github.com/AdguardTeam/SafariConverterLib/issues/100

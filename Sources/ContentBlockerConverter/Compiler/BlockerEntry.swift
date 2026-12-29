@@ -80,6 +80,10 @@ public struct BlockerEntry: Codable, Equatable, CustomStringConvertible {
         /// permitted/restricted cosmetic domain rules.
         var isMixedDomainsRule: Bool = false
 
+        /// Internal metadata: marks entries created from generic cosmetic
+        /// rules that were narrowed by cosmetic exceptions.
+        var isGenericRule: Bool = false
+
         // swiftlint:disable:next nesting
         enum CodingKeys: String, CodingKey {
             case ifDomain = "if-domain"

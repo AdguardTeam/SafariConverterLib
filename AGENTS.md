@@ -130,6 +130,9 @@ over other known keywords. Advanced directive filtering is controlled by
 - `ContentBlockerType` — enum of 6 Safari content blocker slots
 - `Affinity` — OptionSet bitmask of the six content blocker slots with
   `Affinity.all` (empty option set) for all content blockers
+- `CosmeticRule.isGeneric` — `true` when the rule was originally generic
+  (no permitted domains). The flag is preserved when cosmetic exceptions
+  narrow the rule to specific domains and is copied into `FilterRule`.
 
 - `/Sources/ContentBlockerConverter` — converter library code. It is
   responsible for converting [AdGuard rules][adguardrules] to Safari
@@ -160,6 +163,12 @@ The public API is provided by two classes:
 - `FilterEngine` — provides the low-level API for building, serializing
   and deserializing the filtering engine, a class that interprets AdGuard
   rules and is capable of performing all the operations very quickly.
+
+- `FilterRule` — a serialized filtering rule. It exposes `isGeneric`, which
+  preserves the original generic classification of a cosmetic rule; the
+  convenience initializer accepts `isGeneric: Bool = false`, and JSON
+  decoding treats a missing `isGeneric` field as `false` for backward
+  compatibility with rules encoded before the field was added.
 
 ### Extension
 

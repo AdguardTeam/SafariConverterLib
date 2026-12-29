@@ -15,6 +15,15 @@ public class Rule {
         self.ruleText = ruleText
     }
 
+    /// Creates a copy of the rule preserving its state.
+    init(copying rule: Rule) {
+        self.ruleText = rule.ruleText
+        self.isWhiteList = rule.isWhiteList
+        self.isImportant = rule.isImportant
+        self.permittedDomains = rule.permittedDomains
+        self.restrictedDomains = rule.restrictedDomains
+    }
+
     /// Parses domainsStr and populates `permittedDomains` and `restrictedDomains` arrays with
     /// the lists of domains parsed out.
     ///

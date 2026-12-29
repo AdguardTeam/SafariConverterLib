@@ -169,7 +169,7 @@ extension FilterEngine {
             return false
         }
 
-        let isGeneric = cosmeticRule.permittedDomains.isEmpty
+        let isGeneric = cosmeticRule.isGeneric
 
         if isCSS && action.contains(.disableGenericCSS) && isGeneric {
             return false

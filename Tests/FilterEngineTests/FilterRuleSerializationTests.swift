@@ -57,6 +57,7 @@ final class FilterRuleSerializationTests: XCTestCase {
             file: file,
             line: line
         )
+        XCTAssertEqual(lhs.isGeneric, rhs.isGeneric, "isGeneric mismatch", file: file, line: line)
         XCTAssertEqual(
             lhs.cosmeticContent,
             rhs.cosmeticContent,
@@ -102,6 +103,26 @@ final class FilterRuleSerializationTests: XCTestCase {
         let decodedRule = try FilterRule.fromData(data)
 
         // Assert
+        assertEqualRules(originalRule, decodedRule)
+    }
+
+    func testSerializeDeserializeGenericNarrowedRule() throws {
+        // Arrange: a generic rule narrowed by a cosmetic exception keeps
+        // its generic flag after a round-trip.
+        var rules = RuleFactory.createRules(
+            lines: ["##.banner", "~example.org#@#.banner"],
+            for: .safari16_4
+        )
+        rules = RuleFactory.filterOutExceptions(from: rules, version: .safari16_4)
+        let originalRule = try FilterRule(from: rules[0])
+
+        // Act
+        let data = try originalRule.toData()
+        let decodedRule = try FilterRule.fromData(data)
+
+        // Assert
+        XCTAssertTrue(decodedRule.isGeneric)
+        XCTAssertEqual(decodedRule.permittedDomains, ["example.org"])
         assertEqualRules(originalRule, decodedRule)
     }
 

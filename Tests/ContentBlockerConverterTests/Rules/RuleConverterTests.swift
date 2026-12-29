@@ -147,6 +147,21 @@ final class RuleConverterTests: XCTestCase {
         XCTAssertEqual(res[0], exp)
     }
 
+    func testScriptletUboRuleEmptyArguments() {
+        let rule = "example.org#@#+js()"
+        let exp = "example.org#@%#//scriptlet()"
+
+        let res = RuleConverter.convertRule(ruleText: rule)
+        XCTAssertEqual(res[0], exp)
+    }
+
+    func testScriptletUboRuleEmptyArgumentsNotException() {
+        let rule = "example.org##+js()"
+
+        let res = RuleConverter.convertRule(ruleText: rule)
+        XCTAssertNil(res[0])
+    }
+
     func testScriptletAbpRule() {
         let rule = "example.org#$#hide-if-contains li.serp-item 'li.serp-item div.label'"
         let exp =

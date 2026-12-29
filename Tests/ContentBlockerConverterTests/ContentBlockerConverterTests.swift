@@ -1210,6 +1210,45 @@ final class ContentBlockerConverterTests: XCTestCase {
                 expectedSourceSafariCompatibleRulesCount: 3,
                 expectedSafariRulesCount: 3
             ),
+            TestCase(
+                // Generic rule narrowed by a negated exception remains generic,
+                // so it must be placed before the $generichide exception.
+                rules: [
+                    "@@||example.org^$generichide",
+                    "##.banner",
+                    "~example.org#@#.banner",
+                ],
+                expectedSafariRulesJSON: #"""
+                    [
+                      {
+                        "action" : {
+                          "selector" : ".banner",
+                          "type" : "css-display-none"
+                        },
+                        "trigger" : {
+                          "if-domain" : [
+                            "*example.org"
+                          ],
+                          "url-filter" : ".*"
+                        }
+                      },
+                      {
+                        "action" : {
+                          "type" : "ignore-previous-rules"
+                        },
+                        "trigger" : {
+                          "if-domain" : [
+                            "*example.org"
+                          ],
+                          "url-filter" : ".*"
+                        }
+                      }
+                    ]
+                    """#,
+                expectedSourceRulesCount: 3,
+                expectedSourceSafariCompatibleRulesCount: 3,
+                expectedSafariRulesCount: 2
+            ),
         ]
 
         runTests(testCases)
@@ -2144,6 +2183,64 @@ final class ContentBlockerConverterTests: XCTestCase {
                 expectedSourceSafariCompatibleRulesCount: 2,
                 expectedSafariRulesCount: 1,
                 expectedAdvancedRulesCount: 2
+            ),
+            TestCase(
+                // A generic rule narrowed by a negated exception remains
+                // generic and is not affected by $specifichide.
+                rules: [
+                    "##.banner",
+                    "~example.org#@#.banner",
+                    "@@||example.org^$specifichide",
+                ],
+                expectedSafariRulesJSON: #"""
+                    [
+                      {
+                        "action" : {
+                          "selector" : ".banner",
+                          "type" : "css-display-none"
+                        },
+                        "trigger" : {
+                          "if-domain" : [
+                            "*example.org"
+                          ],
+                          "url-filter" : ".*"
+                        }
+                      }
+                    ]
+                    """#,
+                expectedSourceRulesCount: 3,
+                expectedSourceSafariCompatibleRulesCount: 3,
+                expectedSafariRulesCount: 1
+            ),
+            TestCase(
+                // Generic rules narrowed by negated exceptions remain generic
+                // after being compacted into a single domain-wide rule.
+                rules: [
+                    "##.banner",
+                    "~example.org#@#.banner",
+                    "##.ad",
+                    "~example.org#@#.ad",
+                    "@@||example.org^$specifichide",
+                ],
+                expectedSafariRulesJSON: #"""
+                    [
+                      {
+                        "action" : {
+                          "selector" : ".banner, .ad",
+                          "type" : "css-display-none"
+                        },
+                        "trigger" : {
+                          "if-domain" : [
+                            "*example.org"
+                          ],
+                          "url-filter" : ".*"
+                        }
+                      }
+                    ]
+                    """#,
+                expectedSourceRulesCount: 5,
+                expectedSourceSafariCompatibleRulesCount: 5,
+                expectedSafariRulesCount: 1
             ),
         ]
 
@@ -3248,6 +3345,201 @@ final class ContentBlockerConverterTests: XCTestCase {
                 expectedSourceRulesCount: 2,
                 expectedSourceSafariCompatibleRulesCount: 2,
                 expectedSafariRulesCount: 2
+            ),
+            // A negated exception on a generic rule does not produce an
+            // invalid mixed rule on Safari < 16.4.
+            TestCase(
+                rules: [
+                    "##.banner",
+                    "sub.example.org#@#.banner",
+                    "~example.org#@#.banner",
+                ],
+                expectedSafariRulesJSON: #"""
+                    [
+                      {
+                        "action" : {
+                          "selector" : ".banner",
+                          "type" : "css-display-none"
+                        },
+                        "trigger" : {
+                          "if-domain" : [
+                            "*example.org"
+                          ],
+                          "url-filter" : ".*"
+                        }
+                      }
+                    ]
+                    """#,
+                expectedSourceRulesCount: 3,
+                expectedSourceSafariCompatibleRulesCount: 3,
+                expectedSafariRulesCount: 1,
+                expectedErrorsCount: 0
+            ),
+            // A mixed rule with $path drops restrictions it cannot represent.
+            TestCase(
+                rules: [
+                    "[$path=/page.html]example.com##.banner",
+                    "sub.example.com#@#.banner",
+                ],
+                version: SafariVersion.safari16_4,
+                expectedSafariRulesJSON: #"""
+                    [
+                      {
+                        "action" : {
+                          "selector" : ".banner",
+                          "type" : "css-display-none"
+                        },
+                        "trigger" : {
+                          "if-domain" : [
+                            "*example.com"
+                          ],
+                          "url-filter" : ".*\\\/page\\.html"
+                        }
+                      }
+                    ]
+                    """#,
+                expectedSourceRulesCount: 2,
+                expectedSourceSafariCompatibleRulesCount: 2,
+                expectedSafariRulesCount: 1,
+                expectedErrorsCount: 0
+            ),
+            // A carve-out inherits earlier restrictions only when the Safari
+            // version supports mixed domains.
+            TestCase(
+                rules: [
+                    "##.banner",
+                    "sub2.sub.example.com#@#.banner",
+                    "example.com,~sub.example.com#@#.banner",
+                ],
+                expectedSafariRulesJSON: #"""
+                    [
+                      {
+                        "action" : {
+                          "selector" : ".banner",
+                          "type" : "css-display-none"
+                        },
+                        "trigger" : {
+                          "unless-domain" : [
+                            "*example.com"
+                          ],
+                          "url-filter" : ".*"
+                        }
+                      },
+                      {
+                        "action" : {
+                          "selector" : ".banner",
+                          "type" : "css-display-none"
+                        },
+                        "trigger" : {
+                          "if-domain" : [
+                            "*sub.example.com"
+                          ],
+                          "url-filter" : ".*"
+                        }
+                      }
+                    ]
+                    """#,
+                expectedSourceRulesCount: 3,
+                expectedSourceSafariCompatibleRulesCount: 3,
+                expectedSafariRulesCount: 2,
+                expectedErrorsCount: 0
+            ),
+            // A concrete exception narrows a TLD wildcard CSS rule on Safari 16.4.
+            TestCase(
+                rules: [
+                    "google.com#@#.banner",
+                    "www.google.*##.banner",
+                ],
+                version: SafariVersion.safari16_4,
+                expectedSafariRulesJSON: #"""
+                    [
+                      {
+                        "action" : {
+                          "selector" : ".banner",
+                          "type" : "css-display-none"
+                        },
+                        "trigger" : {
+                          "unless-domain" : [
+                            "*www.google.com"
+                          ],
+                          "url-filter" : "^[^:]+:\/\/+([^:\/]+\\.)?www\\.google\\..*[\/:&?]?"
+                        }
+                      }
+                    ]
+                    """#,
+                expectedSourceRulesCount: 2,
+                expectedSourceSafariCompatibleRulesCount: 2,
+                expectedSafariRulesCount: 1,
+                expectedErrorsCount: 0
+            ),
+            // A wildcard exception is narrowed to a concrete domain outside
+            // the popular TLD list instead of expanding all TLDs.
+            TestCase(
+                rules: [
+                    "google.by##.banner",
+                    "sub.google.*#@#.banner",
+                ],
+                version: SafariVersion.safari16_4,
+                expectedSafariRulesJSON: #"""
+                    [
+                      {
+                        "action" : {
+                          "selector" : ".banner",
+                          "type" : "css-display-none"
+                        },
+                        "trigger" : {
+                          "unless-domain" : [
+                            "*sub.google.by"
+                          ],
+                          "url-filter" : "^[^:]+:\/\/+([^:\/]+\\.)?google\\.by[\/:]"
+                        }
+                      }
+                    ]
+                    """#,
+                expectedSourceRulesCount: 2,
+                expectedSourceSafariCompatibleRulesCount: 2,
+                expectedSafariRulesCount: 1,
+                expectedErrorsCount: 0
+            ),
+            // A CSS carve-out stays within the original rule domain.
+            TestCase(
+                rules: [
+                    "google.com##.banner",
+                    "sub.google.*,~deep.sub.google.*#@#.banner",
+                ],
+                version: SafariVersion.safari16_4,
+                expectedSafariRulesJSON: #"""
+                    [
+                      {
+                        "action" : {
+                          "selector" : ".banner",
+                          "type" : "css-display-none"
+                        },
+                        "trigger" : {
+                          "unless-domain" : [
+                            "*sub.google.com"
+                          ],
+                          "url-filter" : "^[^:]+:\/\/+([^:\/]+\\.)?google\\.com[\/:]"
+                        }
+                      },
+                      {
+                        "action" : {
+                          "selector" : ".banner",
+                          "type" : "css-display-none"
+                        },
+                        "trigger" : {
+                          "if-domain" : [
+                            "*deep.sub.google.com"
+                          ],
+                          "url-filter" : ".*"
+                        }
+                      }
+                    ]
+                    """#,
+                expectedSourceRulesCount: 2,
+                expectedSourceSafariCompatibleRulesCount: 2,
+                expectedSafariRulesCount: 2,
+                expectedErrorsCount: 0
             ),
         ]
 

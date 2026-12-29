@@ -139,20 +139,28 @@ public enum RuleConverter {
             return nil
         }
 
-        var parsedArgs = arguments.components(separatedBy: ", ")
-        if parsedArgs.count == 1 {
-            // Most probably this is not correct separator, in this case we use ','
-            parsedArgs = arguments.components(separatedBy: ",")
+        let hasArguments = arguments.utf8.contains { $0 != Chars.WHITESPACE }
+        if !hasArguments && !mask.utf8.contains(Chars.AT_CHAR) {
+            // Empty `+js()` is only valid for uBO scriptlet exceptions.
+            return nil
         }
 
         var args: [String] = []
-        for i in (0..<parsedArgs.count) {
-            var arg = parsedArgs[i]
-            if i == 0 {
-                arg = "ubo-" + arg
+        if hasArguments {
+            var parsedArgs = arguments.components(separatedBy: ", ")
+            if parsedArgs.count == 1 {
+                // Most probably this is not correct separator, in this case we use ','
+                parsedArgs = arguments.components(separatedBy: ",")
             }
 
-            args.append(wrapInDoubleQuotes(str: arg))
+            for i in (0..<parsedArgs.count) {
+                var arg = parsedArgs[i]
+                if i == 0 {
+                    arg = "ubo-" + arg
+                }
+
+                args.append(wrapInDoubleQuotes(str: arg))
+            }
         }
 
         let argsString = args.joined(separator: ", ")
@@ -374,7 +382,7 @@ public enum RuleConverter {
         }
 
         str.utf8.formIndex(after: &firstIndex)
-        guard firstIndex < lastIndex else {
+        guard firstIndex <= lastIndex else {
             return nil
         }
 

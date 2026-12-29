@@ -180,6 +180,12 @@ final class TrieNodeTests: XCTestCase {
     /// - Swift: 6.4.4
     /// - Average execution time: ~0.079 seconds
     ///
+    /// Baseline results (Dec 24, 2026):
+    /// - Machine: MacBook Pro M1 Pro, 16GB RAM
+    /// - OS: macOS 27.2.1
+    /// - Swift: 6.4.4
+    /// - Average execution time: ~0.070 seconds
+    ///
     /// To get your machine info: `system_profiler SPHardwareDataType`
     /// To get your macOS version: `sw_vers`
     /// To get your Swift version: `swift --version`
@@ -229,6 +235,12 @@ final class TrieNodeTests: XCTestCase {
     /// - OS: macOS 27.2.1
     /// - Swift: 6.4.4
     /// - Average execution time: ~0.016 seconds
+    ///
+    /// Baseline results (Dec 24, 2026):
+    /// - Machine: MacBook Pro M1 Pro, 16GB RAM
+    /// - OS: macOS 27.2.1
+    /// - Swift: 6.4.4
+    /// - Average execution time: ~0.014 seconds
     ///
     /// To get your machine info: `system_profiler SPHardwareDataType`
     /// To get your macOS version: `sw_vers`
@@ -283,6 +295,12 @@ final class TrieNodeTests: XCTestCase {
     /// - OS: macOS 27.2.1
     /// - Swift: 6.4.4
     /// - Average execution time: ~0.044 seconds
+    ///
+    /// Baseline results (Dec 24, 2026):
+    /// - Machine: MacBook Pro M1 Pro, 16GB RAM
+    /// - OS: macOS 27.2.1
+    /// - Swift: 6.4.4
+    /// - Average execution time: ~0.040 seconds
     ///
     /// To get your machine info: `system_profiler SPHardwareDataType`
     /// To get your macOS version: `sw_vers`

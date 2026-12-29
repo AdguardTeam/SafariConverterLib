@@ -321,7 +321,27 @@ final class FilterEngineTests: XCTestCase {
                 ],
                 urlString: "https://example.org/",
                 expectedCosmeticContent: [".banner"]
-            )
+            ),
+            TestCase(
+                name: "disable generic rule narrowed by negated exception",
+                rules: [
+                    "@@||example.org^$generichide",
+                    "##.banner",
+                    "~example.org#@#.banner",
+                ],
+                urlString: "https://example.org/",
+                expectedCosmeticContent: []
+            ),
+            TestCase(
+                name: "disable generic carve-out rule",
+                rules: [
+                    "@@||sub.example.org^$generichide",
+                    "##.banner",
+                    "example.org,~sub.example.org#@#.banner",
+                ],
+                urlString: "https://sub.example.org/",
+                expectedCosmeticContent: []
+            ),
         ]
 
         runTests(testCases)
@@ -338,7 +358,39 @@ final class FilterEngineTests: XCTestCase {
                 ],
                 urlString: "https://example.org/",
                 expectedCosmeticContent: ["#banner"]
-            )
+            ),
+            TestCase(
+                name: "specifichide keeps generic rule narrowed by negated exception",
+                rules: [
+                    "@@||example.org^$specifichide",
+                    "##.banner",
+                    "~example.org#@#.banner",
+                ],
+                urlString: "https://example.org/",
+                expectedCosmeticContent: [".banner"]
+            ),
+            TestCase(
+                name: "specifichide keeps generic carve-out rule",
+                rules: [
+                    "@@||sub.example.org^$specifichide",
+                    "##.banner",
+                    "example.org,~sub.example.org#@#.banner",
+                ],
+                urlString: "https://sub.example.org/",
+                expectedCosmeticContent: [".banner"]
+            ),
+            TestCase(
+                name: "specifichide keeps multiple narrowed generic rules",
+                rules: [
+                    "@@||example.org^$specifichide",
+                    "##.banner",
+                    "~example.org#@#.banner",
+                    "##.ad",
+                    "~example.org#@#.ad",
+                ],
+                urlString: "https://example.org/",
+                expectedCosmeticContent: [".banner", ".ad"]
+            ),
         ]
 
         runTests(testCases)
@@ -401,6 +453,145 @@ final class FilterEngineTests: XCTestCase {
                 urlString: "https://sub.example.org/",
                 expectedCosmeticContent: ["#banner"]
             ),
+            TestCase(
+                name: "negated exception drops unrelated restrictions",
+                rules: [
+                    "##.banner",
+                    "bad.com#@#.banner",
+                    "~example.org#@#.banner",
+                ],
+                urlString: "https://example.org/",
+                expectedCosmeticContent: [".banner"]
+            ),
+            TestCase(
+                name: "negated exception drops unrelated restrictions on other domain",
+                rules: [
+                    "##.banner",
+                    "bad.com#@#.banner",
+                    "~example.org#@#.banner",
+                ],
+                urlString: "https://bad.com/",
+                expectedCosmeticContent: []
+            ),
+            TestCase(
+                name: "multiple negated-only exceptions intersect",
+                rules: [
+                    "##.banner",
+                    "~example.org#@#.banner",
+                    "~example.com#@#.banner",
+                ],
+                urlString: "https://example.org/",
+                expectedCosmeticContent: []
+            ),
+            TestCase(
+                name: "multiple negated-only exceptions intersect on second domain",
+                rules: [
+                    "##.banner",
+                    "~example.org#@#.banner",
+                    "~example.com#@#.banner",
+                ],
+                urlString: "https://example.com/",
+                expectedCosmeticContent: []
+            ),
+            TestCase(
+                name: "wildcard negated exception keeps rule on wildcard domain",
+                rules: [
+                    "google.*##.banner",
+                    "~sub.google.*#@#.banner",
+                ],
+                urlString: "https://sub.google.co.uk/",
+                expectedCosmeticContent: [".banner"]
+            ),
+            TestCase(
+                name: "wildcard mixed exception keeps rule on carve-out",
+                rules: [
+                    "google.*##.banner",
+                    "google.com,~sub.google.*#@#.banner",
+                ],
+                urlString: "https://sub.google.com/",
+                expectedCosmeticContent: [".banner"]
+            ),
+            TestCase(
+                name: "wildcard mixed exception disables rule on parent domain",
+                rules: [
+                    "google.*##.banner",
+                    "google.com,~sub.google.*#@#.banner",
+                ],
+                urlString: "https://google.com/",
+                expectedCosmeticContent: []
+            ),
+            TestCase(
+                name: "concrete rule with negated wildcard exception keeps carve-out",
+                rules: [
+                    "google.com##.banner",
+                    "~sub.google.*#@#.banner",
+                ],
+                urlString: "https://sub.google.com/",
+                expectedCosmeticContent: [".banner"]
+            ),
+            TestCase(
+                name: "concrete rule with negated wildcard exception disables base domain",
+                rules: [
+                    "google.com##.banner",
+                    "~sub.google.*#@#.banner",
+                ],
+                urlString: "https://www.google.com/",
+                expectedCosmeticContent: []
+            ),
+            TestCase(
+                name: "css carve-out stays within rule domain",
+                rules: [
+                    "google.com##.banner",
+                    "sub.google.*,~deep.sub.google.*#@#.banner",
+                ],
+                urlString: "https://deep.sub.google.com/",
+                expectedCosmeticContent: [".banner"]
+            ),
+            TestCase(
+                name: "css carve-out does not leak to other tld",
+                rules: [
+                    "google.com##.banner",
+                    "sub.google.*,~deep.sub.google.*#@#.banner",
+                ],
+                urlString: "https://deep.sub.google.org/",
+                expectedCosmeticContent: []
+            ),
+            TestCase(
+                name: "css carve-out does not leak to multi-psl tld",
+                rules: [
+                    "google.com##.banner",
+                    "sub.google.*,~deep.sub.google.*#@#.banner",
+                ],
+                urlString: "https://deep.sub.google.co.uk/",
+                expectedCosmeticContent: []
+            ),
+            TestCase(
+                name: "wildcard exception covers concrete rule with tld outside popular list",
+                rules: [
+                    "google.by##.banner",
+                    "sub.google.*#@#.banner",
+                ],
+                urlString: "https://sub.google.by/",
+                expectedCosmeticContent: []
+            ),
+            TestCase(
+                name: "wildcard exception keeps concrete rule on base domain",
+                rules: [
+                    "google.by##.banner",
+                    "sub.google.*#@#.banner",
+                ],
+                urlString: "https://google.by/",
+                expectedCosmeticContent: [".banner"]
+            ),
+            TestCase(
+                name: "fully negated exception does not split wildcard rule",
+                rules: [
+                    "www.google.*##.banner",
+                    "google.com,~www.google.com#@#.banner",
+                ],
+                urlString: "https://www.google.com/",
+                expectedCosmeticContent: [".banner"]
+            ),
         ]
 
         runTests(testCases)
@@ -434,6 +625,425 @@ final class FilterEngineTests: XCTestCase {
                     "@@||example.org^$jsinject",
                     "#%#console.log('1')",
                     "example.org#%#//scriptlet('set-constant', 'test', '1')",
+                ],
+                urlString: "https://example.org/",
+                expectedCosmeticContent: []
+            ),
+        ]
+
+        runTests(testCases)
+    }
+
+    func testFindAll_NegateScriptletRules() {
+        let scriptletContent = "//scriptlet(\"abort-on-property-read\", \"alert\")"
+        let scriptletRule =
+            #"example.org,example.com#%#//scriptlet("abort-on-property-read", "alert")"#
+
+        let testCases: [TestCase] = [
+            TestCase(
+                name: "negate scriptlet regardless of arguments",
+                rules: [
+                    scriptletRule,
+                    #"example.com#@%#//scriptlet("abort-on-property-read")"#,
+                ],
+                urlString: "https://example.com/",
+                expectedCosmeticContent: []
+            ),
+            TestCase(
+                name: "scriptlet still works on another domain",
+                rules: [
+                    scriptletRule,
+                    #"example.com#@%#//scriptlet("abort-on-property-read")"#,
+                ],
+                urlString: "https://example.org/",
+                expectedCosmeticContent: [scriptletContent]
+            ),
+            TestCase(
+                name: "negate all scriptlets on domain",
+                rules: [
+                    scriptletRule,
+                    "example.com#@%#//scriptlet()",
+                ],
+                urlString: "https://example.com/",
+                expectedCosmeticContent: []
+            ),
+            TestCase(
+                name: "negate all scriptlets leaves another domain",
+                rules: [
+                    scriptletRule,
+                    "example.com#@%#//scriptlet()",
+                ],
+                urlString: "https://example.org/",
+                expectedCosmeticContent: [scriptletContent]
+            ),
+            TestCase(
+                name: "negate scriptlet by exact arguments",
+                rules: [
+                    scriptletRule,
+                    #"example.com#@%#//scriptlet("abort-on-property-read", "alert")"#,
+                ],
+                urlString: "https://example.com/",
+                expectedCosmeticContent: []
+            ),
+            TestCase(
+                name: "different scriptlet arguments do not match",
+                rules: [
+                    scriptletRule,
+                    #"example.com#@%#//scriptlet("abort-on-property-read", "other")"#,
+                ],
+                urlString: "https://example.com/",
+                expectedCosmeticContent: [scriptletContent]
+            ),
+            TestCase(
+                name: "different scriptlet name does not match",
+                rules: [
+                    scriptletRule,
+                    #"example.com#@%#//scriptlet("prevent-fetch")"#,
+                ],
+                urlString: "https://example.com/",
+                expectedCosmeticContent: [scriptletContent]
+            ),
+            TestCase(
+                name: "scriptlet exception does not disable regular script",
+                rules: [
+                    "example.com#%#console.log('1')",
+                    "example.com#@%#//scriptlet()",
+                ],
+                urlString: "https://example.com/",
+                expectedCosmeticContent: ["console.log('1')"]
+            ),
+            TestCase(
+                name: "negated exception domain keeps scriptlet on its domain",
+                rules: [
+                    #"#%#//scriptlet("abort-on-property-read", "alert")"#,
+                    "~example.com#@%#//scriptlet()",
+                ],
+                urlString: "https://example.com/",
+                expectedCosmeticContent: [scriptletContent]
+            ),
+            TestCase(
+                name: "negated exception disables scriptlet on another domain",
+                rules: [
+                    #"#%#//scriptlet("abort-on-property-read", "alert")"#,
+                    "~example.com#@%#//scriptlet()",
+                ],
+                urlString: "https://example.org/",
+                expectedCosmeticContent: []
+            ),
+            TestCase(
+                name: "mixed exception domains disable generic rule on exception domain",
+                rules: [
+                    #"#%#//scriptlet("x")"#,
+                    "example.com,~sub.example.com#@%#//scriptlet()",
+                ],
+                urlString: "https://example.com/",
+                expectedCosmeticContent: []
+            ),
+            TestCase(
+                name: "mixed exception domains keep generic rule on carve-out",
+                rules: [
+                    #"#%#//scriptlet("x")"#,
+                    "example.com,~sub.example.com#@%#//scriptlet()",
+                ],
+                urlString: "https://sub.example.com/",
+                expectedCosmeticContent: [#"//scriptlet("x")"#]
+            ),
+            TestCase(
+                name: "mixed exception domains keep generic rule outside domain",
+                rules: [
+                    #"#%#//scriptlet("x")"#,
+                    "example.com,~sub.example.com#@%#//scriptlet()",
+                ],
+                urlString: "https://example.org/",
+                expectedCosmeticContent: [#"//scriptlet("x")"#]
+            ),
+            TestCase(
+                name: "mixed exception domains keep domain rule on parent domain",
+                rules: [
+                    #"example.com#%#//scriptlet("x")"#,
+                    "sub.example.com,~sub2.sub.example.com#@%#//scriptlet()",
+                ],
+                urlString: "https://example.com/",
+                expectedCosmeticContent: [#"//scriptlet("x")"#]
+            ),
+            TestCase(
+                name: "mixed exception domains disable domain rule on subdomain",
+                rules: [
+                    #"example.com#%#//scriptlet("x")"#,
+                    "sub.example.com,~sub2.sub.example.com#@%#//scriptlet()",
+                ],
+                urlString: "https://sub.example.com/",
+                expectedCosmeticContent: []
+            ),
+            TestCase(
+                name: "mixed exception domains keep domain rule on carve-out",
+                rules: [
+                    #"example.com#%#//scriptlet("x")"#,
+                    "sub.example.com,~sub2.sub.example.com#@%#//scriptlet()",
+                ],
+                urlString: "https://sub2.sub.example.com/",
+                expectedCosmeticContent: [#"//scriptlet("x")"#]
+            ),
+            TestCase(
+                name: "negated exception disables scriptlet on another domain",
+                rules: [
+                    #"#%#//scriptlet("x")"#,
+                    "~example.com#@%#//scriptlet()",
+                ],
+                urlString: "https://example.org/",
+                expectedCosmeticContent: []
+            ),
+            TestCase(
+                name: "scriptlet rule with negated wildcard exception keeps carve-out",
+                rules: [
+                    #"google.com#%#//scriptlet("x")"#,
+                    "~sub.google.*#@%#//scriptlet()",
+                ],
+                urlString: "https://sub.google.com/",
+                expectedCosmeticContent: [#"//scriptlet("x")"#]
+            ),
+            TestCase(
+                name: "scriptlet rule with negated wildcard exception disables base domain",
+                rules: [
+                    #"google.com#%#//scriptlet("x")"#,
+                    "~sub.google.*#@%#//scriptlet()",
+                ],
+                urlString: "https://google.com/",
+                expectedCosmeticContent: []
+            ),
+            TestCase(
+                name: "scriptlet rule with negated wildcard exception disables www subdomain",
+                rules: [
+                    #"google.com#%#//scriptlet("x")"#,
+                    "~sub.google.*#@%#//scriptlet()",
+                ],
+                urlString: "https://www.google.com/",
+                expectedCosmeticContent: []
+            ),
+            TestCase(
+                name: "scriptlet carve-out stays within rule domain",
+                rules: [
+                    #"google.com#%#//scriptlet("abort-on-property-read", "alert")"#,
+                    "sub.google.*,~deep.sub.google.*#@%#//scriptlet()",
+                ],
+                urlString: "https://deep.sub.google.com/",
+                expectedCosmeticContent: [
+                    #"//scriptlet("abort-on-property-read", "alert")"#
+                ]
+            ),
+            TestCase(
+                name: "scriptlet carve-out does not leak to other tld",
+                rules: [
+                    #"google.com#%#//scriptlet("abort-on-property-read", "alert")"#,
+                    "sub.google.*,~deep.sub.google.*#@%#//scriptlet()",
+                ],
+                urlString: "https://deep.sub.google.org/",
+                expectedCosmeticContent: []
+            ),
+            TestCase(
+                name: "scriptlet carve-out does not leak to multi-psl tld",
+                rules: [
+                    #"google.com#%#//scriptlet("abort-on-property-read", "alert")"#,
+                    "sub.google.*,~deep.sub.google.*#@%#//scriptlet()",
+                ],
+                urlString: "https://deep.sub.google.co.uk/",
+                expectedCosmeticContent: []
+            ),
+            TestCase(
+                name: "narrowed wildcard exception keeps neighbor domain",
+                rules: [
+                    #"www.google.*,sub.mail.google.com#%#//scriptlet("x")"#,
+                    "google.com,~mail.google.com#@%#//scriptlet()",
+                ],
+                urlString: "https://sub.mail.google.com/",
+                expectedCosmeticContent: [#"//scriptlet("x")"#]
+            ),
+            TestCase(
+                name: "narrowed wildcard exception disables parent domain",
+                rules: [
+                    #"www.google.*,sub.mail.google.com#%#//scriptlet("x")"#,
+                    "google.com,~mail.google.com#@%#//scriptlet()",
+                ],
+                urlString: "https://www.google.com/",
+                expectedCosmeticContent: []
+            ),
+            TestCase(
+                name: "wildcard scriptlet rule with mixed exception keeps carve-out",
+                rules: [
+                    #"google.*#%#//scriptlet("x")"#,
+                    "google.com,~sub.google.*#@%#//scriptlet()",
+                ],
+                urlString: "https://sub.google.com/",
+                expectedCosmeticContent: [#"//scriptlet("x")"#]
+            ),
+            TestCase(
+                name: "wildcard scriptlet rule with mixed exception disables parent",
+                rules: [
+                    #"google.*#%#//scriptlet("x")"#,
+                    "google.com,~sub.google.*#@%#//scriptlet()",
+                ],
+                urlString: "https://google.com/",
+                expectedCosmeticContent: []
+            ),
+            TestCase(
+                name: "wildcard scriptlet rule with negated exception supports multi-psl",
+                rules: [
+                    #"google.*#%#//scriptlet("x")"#,
+                    "~sub.google.*#@%#//scriptlet()",
+                ],
+                urlString: "https://sub.google.co.uk/",
+                expectedCosmeticContent: [#"//scriptlet("x")"#]
+            ),
+            TestCase(
+                name: "multiple mixed scriptlet exceptions keep domain carve-outs",
+                rules: [
+                    #"example.org,example.com,example.net#%#//scriptlet("x")"#,
+                    #"example.org,~sub.example.org#@%#//scriptlet("x")"#,
+                    #"example.com,~sub.example.com#@%#//scriptlet("x")"#,
+                ],
+                urlString: "https://sub.example.org/",
+                expectedCosmeticContent: [#"//scriptlet("x")"#]
+            ),
+            TestCase(
+                name: "multiple mixed scriptlet exceptions disable second carve-out",
+                rules: [
+                    #"example.org,example.com,example.net#%#//scriptlet("x")"#,
+                    #"example.org,~sub.example.org#@%#//scriptlet("x")"#,
+                    #"example.com,~sub.example.com#@%#//scriptlet("x")"#,
+                ],
+                urlString: "https://sub.example.com/",
+                expectedCosmeticContent: [#"//scriptlet("x")"#]
+            ),
+            TestCase(
+                name: "multiple mixed scriptlet exceptions keep other domain",
+                rules: [
+                    #"example.org,example.com,example.net#%#//scriptlet("x")"#,
+                    #"example.org,~sub.example.org#@%#//scriptlet("x")"#,
+                    #"example.com,~sub.example.com#@%#//scriptlet("x")"#,
+                ],
+                urlString: "https://example.net/",
+                expectedCosmeticContent: [#"//scriptlet("x")"#]
+            ),
+            TestCase(
+                name: "multiple mixed scriptlet exceptions disable parent domain",
+                rules: [
+                    #"example.org,example.com,example.net#%#//scriptlet("x")"#,
+                    #"example.org,~sub.example.org#@%#//scriptlet("x")"#,
+                    #"example.com,~sub.example.com#@%#//scriptlet("x")"#,
+                ],
+                urlString: "https://example.org/",
+                expectedCosmeticContent: []
+            ),
+            TestCase(
+                name: "multiple mixed scriptlet exceptions disable second parent domain",
+                rules: [
+                    #"example.org,example.com,example.net#%#//scriptlet("x")"#,
+                    #"example.org,~sub.example.org#@%#//scriptlet("x")"#,
+                    #"example.com,~sub.example.com#@%#//scriptlet("x")"#,
+                ],
+                urlString: "https://example.com/",
+                expectedCosmeticContent: []
+            ),
+            TestCase(
+                name: "multiple mixed generic exceptions keep carve-out",
+                rules: [
+                    #"#%#//scriptlet("x")"#,
+                    "example.com,~sub.example.com#@%#//scriptlet()",
+                    "example.org,~sub.example.org#@%#//scriptlet()",
+                ],
+                urlString: "https://sub.example.com/",
+                expectedCosmeticContent: [#"//scriptlet("x")"#]
+            ),
+            TestCase(
+                name: "multiple mixed generic exceptions keep second carve-out",
+                rules: [
+                    #"#%#//scriptlet("x")"#,
+                    "example.com,~sub.example.com#@%#//scriptlet()",
+                    "example.org,~sub.example.org#@%#//scriptlet()",
+                ],
+                urlString: "https://sub.example.org/",
+                expectedCosmeticContent: [#"//scriptlet("x")"#]
+            ),
+            TestCase(
+                name: "multiple mixed generic exceptions keep unrelated domain",
+                rules: [
+                    #"#%#//scriptlet("x")"#,
+                    "example.com,~sub.example.com#@%#//scriptlet()",
+                    "example.org,~sub.example.org#@%#//scriptlet()",
+                ],
+                urlString: "https://example.net/",
+                expectedCosmeticContent: [#"//scriptlet("x")"#]
+            ),
+            TestCase(
+                name: "multiple mixed generic exceptions disable restricted domain",
+                rules: [
+                    #"#%#//scriptlet("x")"#,
+                    "example.com,~sub.example.com#@%#//scriptlet()",
+                    "example.org,~sub.example.org#@%#//scriptlet()",
+                ],
+                urlString: "https://example.com/",
+                expectedCosmeticContent: []
+            ),
+            TestCase(
+                name: "quoted empty scriptlet name disables all scriptlets",
+                rules: [
+                    #"example.org#%#//scriptlet("x")"#,
+                    "#@%#//scriptlet('')",
+                ],
+                urlString: "https://example.org/",
+                expectedCosmeticContent: []
+            ),
+            TestCase(
+                name: "missing argument is not disabled by exact empty argument exception",
+                rules: [
+                    #"example.com#%#//scriptlet("x")"#,
+                    #"example.com#@%#//scriptlet("x", "")"#,
+                ],
+                urlString: "https://example.com/",
+                expectedCosmeticContent: [#"//scriptlet("x")"#]
+            ),
+            TestCase(
+                name: "empty argument is disabled by name-only exception",
+                rules: [
+                    #"example.com#%#//scriptlet("x", "")"#,
+                    #"example.com#@%#//scriptlet("x")"#,
+                ],
+                urlString: "https://example.com/",
+                expectedCosmeticContent: []
+            ),
+            TestCase(
+                name: "malformed scriptlet exceptions do not disable valid rules",
+                rules: [
+                    #"example.org#%#//scriptlet("x")"#,
+                    "#@%#//scriptlet(",
+                    #"#@%#//scriptlet("x""#,
+                ],
+                urlString: "https://example.org/",
+                expectedCosmeticContent: [#"//scriptlet("x")"#]
+            ),
+            TestCase(
+                name: "ubo empty scriptlet exception converted end-to-end",
+                rules: [
+                    "example.org##+js(noeval)",
+                    "example.org#@#+js()",
+                ],
+                urlString: "https://example.org/",
+                expectedCosmeticContent: []
+            ),
+            TestCase(
+                name: "ubo scriptlet exception converted end-to-end",
+                rules: [
+                    "example.com##+js(noeval)",
+                    "example.com#@#+js(noeval)",
+                ],
+                urlString: "https://example.com/",
+                expectedCosmeticContent: []
+            ),
+            TestCase(
+                name: "abp snippet exception converted end-to-end",
+                rules: [
+                    "example.org#$#hide-if-contains .ad",
+                    "example.org#@$#hide-if-contains .ad",
                 ],
                 urlString: "https://example.org/",
                 expectedCosmeticContent: []

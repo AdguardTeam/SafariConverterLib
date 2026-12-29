@@ -123,5 +123,25 @@ final class ScriptletParserTests: XCTestCase {
 
         // No arguments
         XCTAssertThrowsError(try ScriptletParser.parse(cosmeticRuleContent: "//scriptlet()"))
+
+        // Only the scriptlet prefix without closing parenthesis
+        XCTAssertThrowsError(try ScriptletParser.parse(cosmeticRuleContent: "//scriptlet("))
+    }
+
+    func testHasEmptyArguments() {
+        XCTAssertTrue(ScriptletParser.hasEmptyArguments(cosmeticRuleContent: "//scriptlet()"))
+        XCTAssertTrue(ScriptletParser.hasEmptyArguments(cosmeticRuleContent: "//scriptlet(   )"))
+        XCTAssertTrue(ScriptletParser.hasEmptyArguments(cosmeticRuleContent: "//scriptlet('')"))
+        XCTAssertTrue(ScriptletParser.hasEmptyArguments(cosmeticRuleContent: "//scriptlet(\"\")"))
+        XCTAssertTrue(ScriptletParser.hasEmptyArguments(cosmeticRuleContent: "//scriptlet( '' )"))
+
+        XCTAssertFalse(
+            ScriptletParser.hasEmptyArguments(cosmeticRuleContent: "//scriptlet('x')")
+        )
+        XCTAssertFalse(
+            ScriptletParser.hasEmptyArguments(cosmeticRuleContent: "//scriptlet('', 'x')")
+        )
+        XCTAssertFalse(ScriptletParser.hasEmptyArguments(cosmeticRuleContent: "//scriptlet("))
+        XCTAssertFalse(ScriptletParser.hasEmptyArguments(cosmeticRuleContent: "console.log('1')"))
     }
 }

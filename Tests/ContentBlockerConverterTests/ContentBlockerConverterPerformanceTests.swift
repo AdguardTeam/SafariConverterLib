@@ -45,6 +45,9 @@ extension ContentBlockerConverterTests {
         //
         // Mar 24, 2025 (split regexEndSeparator into regexEndString and regexSeparator)
         // 368.00 Mc  70.8%: ContentBlockerConverter.convertArray
+        //
+        // Dec 24, 2026 (copy cosmetic rules directly)
+        // 384.00 Mc  56.7%: ContentBlockerConverter.convertArray(rules:safariVersion:advancedBlocking:maxJsonSizeBytes:progress:)
         let conversionResult = ContentBlockerConverter().convertArray(
             rules: rules,
             safariVersion: SafariVersion.safari16_4,
@@ -132,6 +135,12 @@ extension ContentBlockerConverterTests {
     /// - Swift: 6.3.1
     /// - Average execution time: ~0.606 seconds
     ///
+    /// Baseline results (Dec 24, 2026):
+    /// - Machine: MacBook Pro M1 Pro, 16GB RAM
+    /// - OS: macOS 27.2.1
+    /// - Swift: 6.4.4
+    /// - Average execution time: ~1.052 seconds
+    ///
     /// To get your machine info: `system_profiler SPHardwareDataType`
     /// To get your macOS version: `sw_vers`
     /// To get your Swift version: `swift --version`
@@ -198,6 +207,12 @@ extension ContentBlockerConverterTests {
     /// - Swift: 6.4.4
     /// - Average execution time: ~0.289 seconds
     ///
+    /// Baseline results (Dec 24, 2026):
+    /// - Machine: MacBook Pro M1 Pro, 16GB RAM
+    /// - OS: macOS 27.2.1
+    /// - Swift: 6.4.4
+    /// - Average execution time: ~0.051 seconds
+    ///
     /// To get your machine info: `system_profiler SPHardwareDataType`
     /// To get your macOS version: `sw_vers`
     /// To get your Swift version: `swift --version`
@@ -230,6 +245,12 @@ extension ContentBlockerConverterTests {
     /// - OS: macOS 26.4
     /// - Swift: 6.3.1
     /// - Average execution time: ~0.042 seconds
+    ///
+    /// Baseline results (Dec 24, 2026):
+    /// - Machine: MacBook Pro M1 Pro, 16GB RAM
+    /// - OS: macOS 27.2.1
+    /// - Swift: 6.4.4
+    /// - Average execution time: ~0.072 seconds
     ///
     /// To get your machine info: `system_profiler SPHardwareDataType`
     /// To get your macOS version: `sw_vers`

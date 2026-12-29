@@ -205,7 +205,12 @@ class BlockerEntryFactory {
         let action = BlockerEntry.Action(type: "css-display-none", selector: rule.content)
 
         let baseTrigger = BlockerEntry.Trigger(urlFilter: urlFilter)
-        let triggers = try createTriggersWithDomainOptions(rule: rule, baseTrigger: baseTrigger)
+        var triggers = try createTriggersWithDomainOptions(rule: rule, baseTrigger: baseTrigger)
+        if rule.isGeneric {
+            for index in triggers.indices {
+                triggers[index].isGenericRule = true
+            }
+        }
         return triggers.map { BlockerEntry(trigger: $0, action: action) }
     }
 
@@ -265,6 +270,7 @@ class BlockerEntryFactory {
             let restricted = resolveDomains(domains: rule.restrictedDomains)
             trigger.unlessDomain = restricted
             trigger.isMixedDomainsRule = true
+            trigger.isGenericRule = rule.isGeneric
             trigger.sourceDomainsByPattern[urlFilter] = domain
 
             let action = BlockerEntry.Action(type: "css-display-none", selector: rule.content)

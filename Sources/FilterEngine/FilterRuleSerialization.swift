@@ -35,13 +35,16 @@ extension FilterRule {
         // 7) Write priority as 1 byte
         buffer.append(priority)
 
-        // 8) Write permittedDomains array
+        // 8) Write isGeneric as 1 byte
+        buffer.append(isGeneric ? 1 : 0)
+
+        // 9) Write permittedDomains array
         try FilterRule.writeStringArray(permittedDomains, to: &buffer)
 
-        // 9) Write restrictedDomains array
+        // 10) Write restrictedDomains array
         try FilterRule.writeStringArray(restrictedDomains, to: &buffer)
 
-        // 10) Write cosmeticContent
+        // 11) Write cosmeticContent
         try FilterRule.writeString(cosmeticContent, to: &buffer)
 
         return buffer
@@ -87,13 +90,18 @@ extension FilterRule {
         let priority = data[index]
         index += 1
 
-        // 8) Read permittedDomains array
+        // 8) Read isGeneric (1 byte)
+        try requireBytes(1)
+        let isGeneric = data[index] != 0
+        index += 1
+
+        // 9) Read permittedDomains array
         let permittedDomains = try readStringArray(from: data, index: &index)
 
-        // 9) Read restrictedDomains array
+        // 10) Read restrictedDomains array
         let restrictedDomains = try readStringArray(from: data, index: &index)
 
-        // 10) Read cosmeticContent
+        // 11) Read cosmeticContent
         let cosmeticContent = try readString(from: data, index: &index)
 
         return FilterRule(
@@ -106,6 +114,7 @@ extension FilterRule {
             priority: priority,
             permittedDomains: permittedDomains,
             restrictedDomains: restrictedDomains,
+            isGeneric: isGeneric,
             cosmeticContent: cosmeticContent
         )
     }

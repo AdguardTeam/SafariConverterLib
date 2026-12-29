@@ -10,6 +10,39 @@ public enum ScriptletParser {
         return cosmeticRuleContent.utf8.starts(with: SCRIPTLET_MASK.utf8)
     }
 
+    /// Returns true if the scriptlet has no arguments, i.e. `//scriptlet()`.
+    ///
+    /// Scriptlet exceptions with an empty scriptlet name, i.e.
+    /// `//scriptlet('')` or `//scriptlet("")`, are also treated as having no
+    /// arguments.
+    ///
+    /// Such scriptlets are used in exception rules to disable all scriptlets.
+    static func hasEmptyArguments(cosmeticRuleContent: String) -> Bool {
+        let utf8 = cosmeticRuleContent.utf8
+        guard isScriptlet(cosmeticRuleContent: cosmeticRuleContent),
+            utf8.last == Chars.BRACKET_CLOSE
+        else {
+            return false
+        }
+
+        let argumentsStart = utf8.index(
+            utf8.startIndex,
+            offsetBy: SCRIPTLET_MASK_LEN
+        )
+        let argumentsEnd = utf8.index(utf8.endIndex, offsetBy: -1)
+        guard argumentsStart <= argumentsEnd else {
+            return false
+        }
+
+        let arguments = cosmeticRuleContent[argumentsStart..<argumentsEnd]
+        if arguments.utf8.allSatisfy({ $0 == Chars.WHITESPACE }) {
+            return true
+        }
+
+        let trimmed = arguments.trimmingCharacters(in: .whitespaces)
+        return trimmed == "''" || trimmed == "\"\""
+    }
+
     /// Parses and validates a scriptlet rule.
     ///
     /// - Parameters:
@@ -26,6 +59,11 @@ public enum ScriptletParser {
         // Without the scriptlet prefix the string looks like:
         // "scriptletname", "arg1", "arg2", etc
         let utf8 = cosmeticRuleContent.utf8
+        guard utf8.count > SCRIPTLET_MASK_LEN,
+            utf8.last == Chars.BRACKET_CLOSE
+        else {
+            throw SyntaxError.invalidRule(message: "Invalid scriptlet")
+        }
         let argumentsStrIndex = utf8.index(utf8.startIndex, offsetBy: SCRIPTLET_MASK_LEN)
         // Do not include the last character as it's a bracket.
         let argumentsEndIndex = utf8.index(utf8.endIndex, offsetBy: -1)

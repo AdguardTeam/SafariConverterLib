@@ -53,6 +53,12 @@ public struct FilterRule: Codable {
     /// An array of domains for which this rule is disallowed.
     public let restrictedDomains: [String]
 
+    /// True if the rule is a generic cosmetic rule, i.e. it was originally
+    /// defined without domain restrictions. This is used to preserve
+    /// `$generichide` and `$specifichide` semantics for rules narrowed by
+    /// cosmetic exceptions.
+    public let isGeneric: Bool
+
     /// Cosmetic rule content means different things depending
     /// on the rule action.
     ///
@@ -107,6 +113,7 @@ public struct FilterRule: Codable {
         urlRegex = rule.urlRegExpSource
         permittedDomains = rule.permittedDomains
         restrictedDomains = rule.restrictedDomains
+        isGeneric = false
 
         // Set third-party value if the rule has this check
         thirdParty = rule.isCheckThirdParty ? rule.isThirdParty : nil
@@ -153,11 +160,45 @@ public struct FilterRule: Codable {
         priority = FilterRule.PRIORITY_COSMETIC
         permittedDomains = rule.permittedDomains
         restrictedDomains = rule.restrictedDomains
+        isGeneric = rule.isGeneric
         cosmeticContent = rule.content
 
         // These modifiers don't make sense for cosmetic rules
         thirdParty = nil
         subdocument = nil
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case action
+        case urlPattern
+        case urlRegex
+        case thirdParty
+        case subdocument
+        case pathRegex
+        case priority
+        case permittedDomains
+        case restrictedDomains
+        case isGeneric
+        case cosmeticContent
+    }
+
+    /// Decodes a filter rule from JSON.
+    ///
+    /// `isGeneric` is optional for backward compatibility: JSON encoded before
+    /// the field was added decodes with `isGeneric == false`.
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        action = try container.decode(Action.self, forKey: .action)
+        urlPattern = try container.decode(String.self, forKey: .urlPattern)
+        urlRegex = try container.decodeIfPresent(String.self, forKey: .urlRegex)
+        thirdParty = try container.decodeIfPresent(Bool.self, forKey: .thirdParty)
+        subdocument = try container.decodeIfPresent(Bool.self, forKey: .subdocument)
+        pathRegex = try container.decodeIfPresent(String.self, forKey: .pathRegex)
+        priority = try container.decode(UInt8.self, forKey: .priority)
+        permittedDomains = try container.decode([String].self, forKey: .permittedDomains)
+        restrictedDomains = try container.decode([String].self, forKey: .restrictedDomains)
+        isGeneric = try container.decodeIfPresent(Bool.self, forKey: .isGeneric) ?? false
+        cosmeticContent = try container.decodeIfPresent(String.self, forKey: .cosmeticContent)
     }
 
     /// A convenient public initializer to allow creating a FilterRule with explicit parameters.
@@ -174,6 +215,7 @@ public struct FilterRule: Codable {
         priority: UInt8,
         permittedDomains: [String],
         restrictedDomains: [String],
+        isGeneric: Bool = false,
         cosmeticContent: String?
     ) {
         self.action = action
@@ -185,6 +227,7 @@ public struct FilterRule: Codable {
         self.priority = priority
         self.permittedDomains = permittedDomains
         self.restrictedDomains = restrictedDomains
+        self.isGeneric = isGeneric
         self.cosmeticContent = cosmeticContent
     }
 }

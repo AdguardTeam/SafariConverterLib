@@ -130,6 +130,13 @@ class Compiler {
         result.reserveCapacity(blockingItems.count)
 
         for item in blockingItems {
+            // Rules that originate from generic element hiding rules keep
+            // generic semantics and are not affected by `$specifichide`.
+            if item.trigger.isGenericRule {
+                result.append(item)
+                continue
+            }
+
             if let ifDomain = item.trigger.ifDomain {
                 result.append(
                     contentsOf: applySpecifichideToIfDomain(
@@ -1218,9 +1225,17 @@ class Compiler {
 
         for entry in cssBlocking {
             if let domains = entry.trigger.ifDomain, !domains.isEmpty {
-                cssBlockingDomainSensitive.append(entry)
+                if entry.trigger.isGenericRule {
+                    cssBlockingGenericDomainSensitive.append(entry)
+                } else {
+                    cssBlockingDomainSensitive.append(entry)
+                }
             } else if let frameUrls = entry.trigger.ifFrameUrl, !frameUrls.isEmpty {
-                cssBlockingDomainSensitive.append(entry)
+                if entry.trigger.isGenericRule {
+                    cssBlockingGenericDomainSensitive.append(entry)
+                } else {
+                    cssBlockingDomainSensitive.append(entry)
+                }
             } else if let domains = entry.trigger.unlessDomain, !domains.isEmpty {
                 cssBlockingGenericDomainSensitive.append(entry)
             } else if let frameUrls = entry.trigger.unlessFrameUrl, !frameUrls.isEmpty {
@@ -1322,7 +1337,10 @@ class Compiler {
     ) -> [BlockerEntry] {
         var result: [BlockerEntry] = []
 
-        let trigger = BlockerEntry.Trigger(ifDomain: [domain], urlFilter: ".*")
+        var trigger = BlockerEntry.Trigger(ifDomain: [domain], urlFilter: ".*")
+        trigger.isGenericRule = domainEntries.first?.trigger.isGenericRule ?? false
+        trigger.isMixedDomainsRule =
+            domainEntries.first?.trigger.isMixedDomainsRule ?? false
 
         let chunked = domainEntries.chunked(into: MAX_SELECTORS_PER_RULE)
         for chunk in chunked {

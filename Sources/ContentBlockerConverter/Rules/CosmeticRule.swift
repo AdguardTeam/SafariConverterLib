@@ -58,6 +58,11 @@ public class CosmeticRule: Rule {
     /// If true, this is a scriptlet rule.
     public var isScriptlet = false
 
+    /// If true, the rule was originally a generic rule, i.e. it had no
+    /// permitted domains. This is preserved when cosmetic exceptions narrow
+    /// the rule to specific domains.
+    public var isGeneric = false
+
     /// Value of the `$path` modifier.
     public var pathModifier: String?
 
@@ -164,6 +169,23 @@ public class CosmeticRule: Rule {
                 message: "CSS exception rules with $path modifier are not supported"
             )
         }
+
+        isGeneric = permittedDomains.isEmpty
+    }
+
+    /// Creates a copy of the cosmetic rule preserving its parsed state.
+    init(copying rule: CosmeticRule) {
+        super.init(copying: rule)
+
+        content = rule.content
+        isElemhide = rule.isElemhide
+        isInjectCss = rule.isInjectCss
+        isExtendedCss = rule.isExtendedCss
+        isScript = rule.isScript
+        isScriptlet = rule.isScriptlet
+        isGeneric = rule.isGeneric
+        pathModifier = rule.pathModifier
+        pathRegExpSource = rule.pathRegExpSource
     }
 
     /// Checks if the rule contains any extended CSS pseudo-class indicators.

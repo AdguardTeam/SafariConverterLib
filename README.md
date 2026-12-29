@@ -246,6 +246,11 @@ certainly supports the most important types of those rules.
     `url-filter`, so rules with `$path` (custom `url-filter`) are not narrowed
     when the exception targets a subdomain. Fully covered `if-frame-url`
     patterns are still removed.
+    - Rules that originate as generic element hiding rules keep generic
+    semantics even after cosmetic exceptions narrow them to specific domains.
+    For example, `##.banner` narrowed by `~example.org#@#.banner` remains a
+    generic rule: it is controlled by `$generichide` and is not affected by
+    `$specifichide`.
 
 - `urlblock`, `genericblock`, `generichide`, `elemhide`, `specifichide`, and
   `jsinject` modifiers can be used only as a single modifier in a rule. This
@@ -325,9 +330,11 @@ additional extension.
 - CSS exception rules (`#@#`) are supported with limitations:
     - The same limitations for specifying domains as with other cosmetic rules.
     - Won't work for "Any TLD" rules (like `google.*#@#.banner`).
-    - On Safari < 26, exceptions with a concrete domain also do not cover
-      wildcard subdomain cosmetic rules derived from `domain.*`. For example,
-      `google.com#@#.banner` will not disable `www.google.*##.banner`.
+    - On Safari 16.4+, exceptions with a concrete domain can narrow wildcard
+      subdomain cosmetic rules derived from `domain.*` without `$path`. For
+      example, `google.com#@#.banner` disables `www.google.*##.banner` on
+      `www.google.com`. On older Safari versions, and for rules with `$path`,
+      such exceptions do not cover those rules.
     - Rules with `$path` are not supported (like `[$path=/path]#@#.banner`).
 
 - CSS injection rules (`#$#`, `#$?#`) and extended element hiding rules with
@@ -366,17 +373,20 @@ by a separate extension.
 [scriptrules]: https://adguard.com/kb/general/ad-filtering/create-own-filters/#javascript-rules
 [scriptletrules]: https://adguard.com/kb/general/ad-filtering/create-own-filters/#scriptlets
 
-#### Limitations of scriptlet rules
+#### Scriptlet exceptions
 
-- Disabling scriptlets with a rule like `example.org#@%#//scriptlet()` is not
-  supported. This is a limitation that [can be lifted][negatingscriptletsbug]
-  in the future.
-- Disabling scriptlet regardless of its arguments is not supported, i.e. a rule
-  like `example.org#@%#//scriptlet('name')` will not disable
-  `example.org#@%#//scriptlet('name', 'arg')`. This is a limitation that
-  [can be lifted][negatingscriptletsbug] in the future.
+Scriptlet exceptions are supported:
 
-[negatingscriptletsbug]: https://github.com/AdguardTeam/SafariConverterLib/issues/103
+- `example.org#@%#//scriptlet()` disables all scriptlets on `example.org`
+  and its subdomains. `#@%#//scriptlet('')` and `#@%#//scriptlet("")` are
+  equivalent to it.
+- `example.org#@%#//scriptlet('name')` disables the scriptlet with the given
+  name regardless of its arguments.
+- `example.org#@%#//scriptlet('name', 'arg')` disables only the scriptlet
+  with the exact arguments.
+- Domains can be negated, e.g. `~example.org#@%#//scriptlet()` disables
+  scriptlets everywhere except `example.org`. TLD wildcard domains are
+  supported as well, e.g. `~sub.example.*#@%#//scriptlet()`.
 
 ### HTML filtering rules
 
