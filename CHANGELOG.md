@@ -53,6 +53,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed generic element hiding rules narrowed by cosmetic exceptions so they
   keep generic semantics: `$generichide` disables them and `$specifichide`
   does not, including after CSS rule compaction.
+- Fixed `$popup` rules so they don't block iframes on Safari 15+ unless they
+  also have `$subdocument` or `$document`: [#125]
 
 ### Security
 
@@ -499,6 +501,7 @@ Here's how it was achieved:
 [#120]: https://github.com/AdguardTeam/SafariConverterLib/issues/120
 [#119]: https://github.com/AdguardTeam/SafariConverterLib/issues/119
 [#103]: https://github.com/AdguardTeam/SafariConverterLib/issues/103
+[#125]: https://github.com/AdguardTeam/SafariConverterLib/issues/125
 [#72]: https://github.com/AdguardTeam/SafariConverterLib/issues/72
 [#110]: https://github.com/AdguardTeam/SafariConverterLib/issues/110
 [#100]: https://github.com/AdguardTeam/SafariConverterLib/issues/100
